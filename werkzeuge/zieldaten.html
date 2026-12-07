@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Fangprotokoll — Werkzeug: Zieldaten verschleiern</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 24px 16px 48px; background: #0b1416; color: #d6e2e8; font: 16px/1.5 system-ui, sans-serif; }
+    main { max-width: 720px; margin: 0 auto; }
+    h1 { font: 700 22px/1.2 system-ui, sans-serif; letter-spacing: .08em; margin: 0 0 4px; }
+    .kicker { font: 12px ui-monospace, monospace; letter-spacing: .2em; color: #5d7684; margin: 0 0 18px; }
+    .warn { border: 1px solid #e0a23a; background: rgba(224,162,58,.12); padding: 12px 14px; margin: 0 0 20px; }
+    .warn strong { color: #f2c26b; }
+    label { display: block; font: 12px ui-monospace, monospace; letter-spacing: .14em; color: #93aab6; margin: 18px 0 6px; }
+    input, textarea { width: 100%; padding: 12px; background: #070c10; color: #fff; border: 1px solid #39556a; font: 16px ui-monospace, monospace; }
+    textarea { min-height: 72px; resize: vertical; word-break: break-all; }
+    input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid #4a9ce0; outline-offset: 2px; }
+    button { min-height: 44px; margin-top: 10px; padding: 10px 18px; background: #0e2c34; color: #fff; border: 1px solid #5aa2b0; font: 13px ui-monospace, monospace; letter-spacing: .12em; cursor: pointer; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .check { font: 14px ui-monospace, monospace; color: #8ff0ae; min-height: 1.5em; margin-top: 8px; }
+    .check.bad { color: #ff7a6e; }
+    ol { padding-left: 20px; }
+    code { font: 14px ui-monospace, monospace; background: #070c10; padding: 1px 4px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>ZIELDATEN VERSCHLEIERN</h1>
+  <p class="kicker">FANGPROTOKOLL // WERKZEUG FÜR DIE BETREIBER // NICHT VERLINKT</p>
+
+  <div class="warn">
+    <strong>Ehrlich gesagt:</strong> Das ist eine Verschleierung, keine Verschlüsselung und keine Sicherheit.
+    Wer den Quelltext des Spiels liest und <code>FPZieldaten.decode(…)</code> in der Konsole aufruft, bekommt die Werte.
+    Es verhindert nur den zufälligen Blick in den Quelltext und eine einfache Textsuche.
+    Dieses Werkzeug läuft vollständig im Browser und sendet nichts.
+  </div>
+
+  <ol>
+    <li>Die echten Zieldaten genau so eingeben, wie sie im Fangbescheid erscheinen sollen.
+      Ein „ · “ (Leerzeichen, Mittelpunkt, Leerzeichen) trennt die beiden Hälften für den Zeilenumbruch auf kleinen Bildschirmen.</li>
+    <li>Den erzeugten Code kopieren. Er beginnt mit <code>FP1:</code>.</li>
+    <li>In <code>js/zieldaten.js</code> zwischen den Markierungen „ECHTE ZIELDATEN HIER EINTRAGEN“ den Platzhalter ersetzen.
+      Nie die lesbaren Werte selbst dort eintragen.</li>
+    <li>Das Spiel einmal bis zum Ende spielen (oder <code>node tests/run.js</code> ausführen) und die Anzeige prüfen.</li>
+  </ol>
+
+  <label for="plain">ZIELDATEN (LESBAR, NUR HIER)</label>
+  <input id="plain" type="text" autocomplete="off" spellcheck="false" placeholder="z. B. Werte im gewünschten Format">
+
+  <div class="row"><button id="go" type="button">CODE ERZEUGEN</button></div>
+
+  <label for="code">CODE FÜR js/zieldaten.js</label>
+  <textarea id="code" readonly></textarea>
+  <div class="row"><button id="copy" type="button">CODE KOPIEREN</button></div>
+  <p class="check" id="check" role="status" aria-live="polite"></p>
+
+  <label for="probe">VORHANDENEN CODE PRÜFEN</label>
+  <textarea id="probe" spellcheck="false" placeholder="FP1:…"></textarea>
+  <div class="row"><button id="test" type="button">CODE ENTSCHLÜSSELN UND ANZEIGEN</button></div>
+  <p class="check" id="probeOut" role="status" aria-live="polite"></p>
+</main>
+
+<script src="../js/zieldaten.js"></script>
+<script>
+  (function () {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    function make() {
+      const v = $('plain').value.trim();
+      if (!v) { $('code').value = ''; $('check').textContent = 'Bitte zuerst Zieldaten eingeben.'; $('check').className = 'check bad'; return; }
+      const code = FPZieldaten.encode(v);
+      $('code').value = code;
+      const back = FPZieldaten.decode(code);
+      const ok = back === v;
+      $('check').textContent = ok ? 'Geprüft: Der Code ergibt wieder genau diese Eingabe.' : 'Fehler: Der Code ergibt nicht die Eingabe.';
+      $('check').className = 'check' + (ok ? '' : ' bad');
+    }
+    $('go').addEventListener('click', make);
+    $('plain').addEventListener('keydown', (e) => { if (e.key === 'Enter') make(); });
+    $('copy').addEventListener('click', () => {
+      const v = $('code').value;
+      if (!v) return;
+      const done = (ok) => { $('check').textContent = ok ? 'Code kopiert.' : 'Kopieren nicht möglich. Bitte den Code im Feld markieren.'; };
+      if (navigator.clipboard) navigator.clipboard.writeText(v).then(() => done(true), () => { $('code').select(); done(false); });
+      else { $('code').select(); done(document.execCommand('copy')); }
+    });
+    $('test').addEventListener('click', () => {
+      const v = $('probe').value.trim();
+      $('probeOut').textContent = v ? FPZieldaten.decode(v) : 'Bitte einen Code einfügen.';
+    });
+  })();
+</script>
+</body>
+</html>

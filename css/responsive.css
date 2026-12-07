@@ -1,0 +1,99 @@
+/* ═══════════════════════════════════════════════════════════════
+   FANGPROTOKOLL — KLEINE UND FLACHE BILDSCHIRME, WENIGER BEWEGUNG
+   Mobile first in practice: every layout below was checked at
+   360×640, 390×844, tablet, 1280×720, 1920×1080 and in landscape.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Narrow phones: the score needs the room, so the FANGPUNKTE label
+   gives way (the bar group keeps its accessible name, and the goal line
+   still says Fangpunkte). */
+@media (max-width: 440px) {
+  .hud-points-top .hud-k { display: none; }
+  .hud-points-top { justify-content: flex-start; }
+}
+@media (max-width: 340px) {
+  .hud .hud-v { font-size: 12px; letter-spacing: 0; }
+  .hud .hud-row { gap: 4px; }
+  .hud .icon-btn { min-width: 44px; }
+}
+
+@media (max-width: 560px) {
+  .hud { padding-left: 8px; padding-right: 8px; }
+  .hud-row { gap: 8px; }
+  .hud-catches { min-width: 40px; }
+  .icon-btn { min-width: 46px; padding: 4px 4px; }
+  .ib-label { font-size: 8px; letter-spacing: .06em; }
+  .hud-v { font-size: 13px; }
+  .dlg { grid-template-columns: 40px 1fr; padding: 8px 10px; }
+  .dlg-portrait { width: 40px; height: 40px; }
+  .dlg-actions { grid-column: 1 / -1; flex-direction: row; justify-content: flex-end; }
+  .dlg-text { font-size: 15px; }
+  .dlg-sub { font-size: 13px; }
+  .primary-action { min-height: 60px; font-size: 20px; }
+  .secondary { min-width: 92px; }
+  .zone-opt { font-size: 10px; letter-spacing: .04em; }
+  .zone-mark .zm-label { display: none; }
+  .reg-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+  .reg-card { min-height: 120px; }
+  .reg-art { height: 54px; }
+  .reg-detail { grid-template-columns: 1fr; }
+  .reg-detail .rd-art { max-width: 200px; margin: 0 auto; }
+  .sheet { padding: 14px; }
+  .sheet-title { font-size: 20px; }
+  .reveal-name { font-size: 26px; }
+  .reveal-desc { font-size: 14px; }
+  .setting { grid-template-columns: 1fr; }
+  .setting .ka-btn { width: 100%; }
+  .meter-sub { grid-template-columns: 1fr; gap: 4px; }
+}
+
+/* Short screens (phones in landscape): squeeze the chrome. */
+@media (max-height: 480px) {
+  .hud { padding-top: calc(3px + var(--safe-t)); padding-bottom: 3px; }
+  .hud-goal { display: none; }
+  .icon-btn { min-height: 44px; }
+  .ib-glyph { font-size: 14px; }
+  .controls { padding-top: 4px; gap: 4px; flex-direction: row; flex-wrap: wrap; align-items: flex-end; }
+  .controls > * { max-width: none; }
+  .status { flex: 1 1 100%; font-size: 12px; min-height: 0; }
+  .zone-picker { flex: 1 1 50%; }
+  .reel { flex: 1 1 55%; gap: 2px; }
+  .actions { flex: 1 1 40%; }
+  .primary-action { min-height: 52px; font-size: 18px; }
+  .pa-hint { display: none; }
+  .meter { height: 26px; }
+  .warn { min-height: 26px; font-size: 14px; }
+  .meter-sub { grid-template-columns: 1fr 1.4fr; }
+  .dlg { padding: 6px 10px; grid-template-columns: 36px 1fr auto; }
+  .dlg-portrait { width: 36px; height: 36px; }
+  .dlg-text { font-size: 14px; }
+  .dlg-sub { font-size: 12px; }
+  .dlg-actions { grid-column: auto; flex-direction: column; }
+  .reveal-card { width: min(720px, 100%); display: grid; grid-template-columns: 200px 1fr; gap: 0 14px; text-align: left; padding-top: 14px; }
+  .reveal-card > .reveal-badges { grid-column: 1 / -1; justify-content: flex-start; }
+  .reveal-card > .reveal-art { grid-row: span 6; height: 120px; }
+  .reveal-stats { margin: 6px 0; }
+  .reveal-name { font-size: 22px; }
+  .title-card { gap: 4px; }
+  .title-emblem svg { width: 56px; height: 56px; }
+  .title-actions { margin-top: 6px; display: grid; grid-template-columns: 1fr 1fr; width: min(560px, 100%); }
+}
+
+@media (min-width: 900px) and (min-height: 600px) {
+  .hud { padding-left: 20px; padding-right: 20px; }
+  .hud-points { max-width: 520px; }
+  .hud-row { justify-content: space-between; }
+  .controls { padding-left: 20px; padding-right: 20px; }
+  .dlg-text { font-size: 17px; }
+}
+
+/* Reduced motion: no pulses, no spin, no slide — content is unchanged. */
+body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::after {
+  animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important;
+}
+body.reduced-motion .primary-action[data-kind="strike"]::before { box-shadow: 0 0 0 4px #fff; }
+
+@media (forced-colors: active) {
+  .ka-btn::before, .icon-btn::before, .zone-opt::before, .zone-mark::before, .tab::before, .reg-card::before { border: 2px solid ButtonText; }
+  .needle i { background: Highlight; }
+}

@@ -1,0 +1,529 @@
+/**
+ * ═══════════════════════════════════════════════════════════════
+ * FANGPROTOKOLL — END-TO-END-TESTS IM BROWSER
+ * Team_Aperture
+ *
+ * Plays the real page in Chromium (Playwright) through its real
+ * buttons and keys: full playthroughs to the Fangbescheid with mouse,
+ * keyboard, touch and the toggle reel mode, at phone, tablet and
+ * desktop sizes in portrait and landscape; plus reloads mid-catch and
+ * mid-finale, menu interruptions, missed bites, reduced motion,
+ * corrupt and unavailable storage.
+ *
+ * Every scenario also checks: no console errors (the expected 404s of
+ * empty music slots aside), no horizontal overflow, buttons at least
+ * 44 px, dialogue never over the controls, and the Zieldaten absent
+ * from the page until the protocol is complete.
+ *
+ *   node tests/e2e.js            all scenarios
+ *   node tests/e2e.js quick      the short ones only
+ *   SHOTS=dir node tests/e2e.js  also save screenshots there
+ *
+ * Needs: Node 18+, the playwright package with Chromium.
+ * ═══════════════════════════════════════════════════════════════
+ */
+'use strict';
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+let chromium;
+try { ({ chromium } = require('playwright')); } catch (_) {
+  console.log('Playwright ist nicht installiert — Browsertests übersprungen.');
+  process.exit(0);
+}
+
+const ROOT = path.resolve(__dirname, '..');
+const SHOTS = process.env.SHOTS || '';
+const SPEED = 5;
+const ONLY = process.argv[2] || '';
+
+/* ─── static server ─────────────────────────────────────────── */
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.mp3': 'audio/mpeg', '.json': 'application/json', '.md': 'text/plain; charset=utf-8' };
+function serve() {
+  return new Promise(resolve => {
+    const srv = http.createServer((req, res) => {
+      let p = decodeURIComponent(req.url.split('?')[0]);
+      if (p === '/') p = '/index.html';
+      const f = path.join(ROOT, p);
+      if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end('not found'); return; }
+      res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' });
+      fs.createReadStream(f).pipe(res);
+    });
+    srv.listen(0, '127.0.0.1', () => resolve(srv));
+  });
+}
+
+/* ─── harness ───────────────────────────────────────────────── */
+let passed = 0, failed = 0;
+const results = [];
+function check(cond, msg) { if (!cond) throw new Error(msg); }
+
+async function newPage(browser, base, o) {
+  const ctx = await browser.newContext({
+    viewport: o.viewport, deviceScaleFactor: 1, hasTouch: !!o.touch, isMobile: !!o.mobile,
+    reducedMotion: o.reduced ? 'reduce' : 'no-preference',
+  });
+  if (o.init) await ctx.addInitScript(o.init);
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('console', m => {
+    if (m.type() !== 'error' && m.type() !== 'warning') return;
+    const t = m.text();
+    if (/Failed to load resource.*404/.test(t)) return;          // empty music slots
+    errors.push(m.type() + ': ' + t);
+  });
+  page.on('requestfailed', r => { if (!/assets\/music\//.test(r.url())) errors.push('request failed: ' + r.url()); });
+  page.on('response', r => { if (r.status() >= 400 && !/assets\/music\/[a-z]+\.mp3$/.test(r.url())) errors.push('HTTP ' + r.status() + ' ' + r.url()); });
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  const url = base + '/index.html?test&speed=' + (o.speed || SPEED) + (o.seed ? '&seed=' + o.seed : '');
+  await page.goto(url);
+  await page.waitForFunction(() => window.__fp && document.body.dataset.mode !== 'boot');
+  return { ctx, page, errors, url };
+}
+
+const snap = (page) => page.evaluate(() => window.__fp.snapshot());
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+async function shot(page, name) {
+  if (!SHOTS) return;
+  fs.mkdirSync(SHOTS, { recursive: true });
+  // let an opening overlay finish its fade, so the picture shows what a player sees
+  if (await page.evaluate(() => document.body.classList.contains('overlay-open'))) await sleep(260);
+  await page.screenshot({ path: path.join(SHOTS, name + '.png') });
+}
+
+/* Layout checks that hold on every screen at every moment. */
+async function layoutChecks(page, where) {
+  const r = await page.evaluate(() => {
+    const out = { overflow: document.documentElement.scrollWidth - window.innerWidth, small: [], overlap: false, leak: false };
+    const vis = (n) => { const s = getComputedStyle(n); const b = n.getBoundingClientRect(); return s.display !== 'none' && s.visibility !== 'hidden' && b.width > 0 && b.height > 0 && !n.closest('[hidden]'); };
+    document.querySelectorAll('button').forEach(b => {
+      if (!vis(b)) return;
+      const r = b.getBoundingClientRect();
+      if (r.width < 43.5 || r.height < 43.5) out.small.push((b.id || b.className || b.textContent).slice(0, 30) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+    });
+    const dlg = document.getElementById('dlg'), ctl = document.getElementById('controls');
+    if (vis(dlg) && vis(ctl)) {
+      const a = dlg.getBoundingClientRect(), c = ctl.getBoundingClientRect();
+      out.overlap = a.bottom > c.top + 1;
+    }
+    // nothing in the HUD row may run into its neighbour
+    const hud = document.getElementById('hud');
+    if (vis(hud)) {
+      const parts = ['hudPointsText', 'hudCatches', 'btnRegister'].map(id => document.getElementById(id))
+        .concat([document.querySelector('.hud-points-top .hud-k'), document.querySelector('.hud-catches .hud-k')]).filter(n => n && vis(n));
+      for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
+        const a = parts[i].getBoundingClientRect(), b = parts[j].getBoundingClientRect();
+        if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.hudClash = (parts[i].id || parts[i].className) + ' / ' + (parts[j].id || parts[j].className);
+      }
+    }
+    const z = FPZieldaten.reveal();
+    const done = window.__fp.snapshot().perm.zieldaten;
+    if (!done && z && document.documentElement.outerHTML.indexOf(z) >= 0) out.leak = true;
+    return out;
+  });
+  check(r.overflow <= 1, where + ': horizontal overflow ' + r.overflow + 'px');
+  check(!r.small.length, where + ': buttons under 44 px: ' + r.small.join(', '));
+  check(!r.overlap, where + ': dialogue overlaps the controls');
+  check(!r.leak, where + ': Zieldaten in the page before completion');
+  check(!r.hudClash, where + ': HUD texts overlap: ' + r.hudClash);
+}
+
+/* ─── input drivers ─────────────────────────────────────────── */
+function driver(page, kind) {
+  let held = false, cdp = null;
+  const center = async (sel) => {
+    const b = await page.locator(sel).boundingBox();
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  };
+  return {
+    kind,
+    async down() {
+      if (held) return;
+      if (kind === 'key') { await page.keyboard.down('Space'); }
+      else if (kind === 'touch') {
+        if (!cdp) cdp = await page.context().newCDPSession(page);
+        const c = await center('#btnPrimary');
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: c.x, y: c.y }] });
+      } else { const c = await center('#btnPrimary'); await page.mouse.move(c.x, c.y); await page.mouse.down(); }
+      held = true;
+    },
+    async up() {
+      if (!held) return;
+      if (kind === 'key') await page.keyboard.up('Space');
+      else if (kind === 'touch') await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      else await page.mouse.up();
+      held = false;
+    },
+    async tap() { await this.down(); await sleep(30); await this.up(); },
+    async press(sel) {
+      if (kind === 'key') { await page.focus(sel); await page.keyboard.press('Enter'); }
+      else if (kind === 'touch') { const c = await center(sel); await page.touchscreen.tap(c.x, c.y); }
+      else await page.click(sel);
+    },
+    get held() { return held; },
+  };
+}
+
+/* Plays until `stop(snapshot)` is true. Reels like an attentive
+   player: lets go on every warning, keeps the needle in GUT. */
+async function play(page, input, o) {
+  o = o || {};
+  const d = driver(page, input);
+  const toggle = !!o.toggle;
+  const seen = {};
+  let s, zoneTurn = 0, missLeft = o.missFirst ? 1 : 0, missWait = false, missPts = 0, missed = 0;
+  const t0 = Date.now();
+  while (true) {
+    check(Date.now() - t0 < (o.timeout || 240000), 'timeout in state ' + (s && s.ui) + ' / ' + (s && s.overlay));
+    s = await snap(page);
+    if (o.stop && o.stop(s)) { await d.up(); s.missed = missed; return s; }
+    const key = s.overlay || s.ui;
+    if (!seen[key]) {
+      seen[key] = true;
+      if (o.onFirst) await o.onFirst(key, s);
+      await layoutChecks(page, o.name + ' @' + key);
+    }
+    if (s.overlay) {
+      await d.up();
+      if (s.overlay === 'reveal') await d.press('#revealBtn');
+      else if (s.overlay === 'aid') await d.press(o.acceptAid ? '#aidYes' : '#aidNo');
+      else if (s.overlay === 'paused') await d.press('#pausedResume');
+      else if (s.overlay === 'results') { s.missed = missed; return s; }
+      else await page.keyboard.press('Escape');
+      await sleep(60);
+      continue;
+    }
+    const f = s.fishing;
+    switch (s.ui) {
+      case 'scene':
+        await d.up(); await d.tap(); await sleep(40); break;
+      case 'idle': {
+        await d.up();
+        if (!s.run.boss.ready || s.run.boss.done) {
+          const z = (zoneTurn++ % 3) + 1;
+          if (input === 'key') await page.keyboard.press(String(z));
+          else await d.press('.zone-opt:nth-child(' + z + ')');
+        }
+        await d.tap(); await sleep(60); break;
+      }
+      case 'bite':
+        if (missLeft > 0 && f && !f.tutorial) { if (!missWait) missPts = s.run.points; missWait = true; await sleep(50); break; }
+        if (toggle) { await d.tap(); } else { await d.down(); }
+        await sleep(30); break;
+      case 'missed':
+        if (missWait) { missLeft = 0; missWait = false; check(s.run.points === missPts, 'a missed bite changed the points'); missed++; }
+        await d.up(); await sleep(50); break;
+      case 'reeling': case 'phaseclear': case 'bossretry': {
+        if (!f) break;
+        const want = f.state === 'reeling' && !(f.warned || f.surging) && f.T < f.hi - 0.06;
+        if (toggle) { if (want !== f.reel && (want || f.T > f.hi - 0.02 || f.warned || f.surging)) await d.tap(); }
+        else if (want) await d.down(); else await d.up();
+        if (o.onReel) await o.onReel(s);
+        await sleep(15); break;
+      }
+      default:
+        if (!toggle) await d.up();
+        await sleep(40);
+    }
+  }
+}
+
+async function startFromTitle(page) {
+  await page.click('#titleStart, #titleContinue');
+}
+
+/* A save one catch away from the threshold, built with the game's own
+   model in the page (no hand-made JSON). */
+async function nearThreshold(page, ready) {
+  await page.evaluate((ready) => {
+    const save = FPState.create(4242);
+    const r = save.run;
+    r.started = r.introSeen = r.tutorialDone = true;
+    const rng = FPModel.makeRng(99);
+    let id = 1;
+    while (true) {
+      const zone = FPModel.ZONE_IDS[id % 3];
+      const pickId = FPModel.selectCatch(r, zone, rng);
+      const pts = r.points + FPModel.pointsFor(pickId) + (FPModel.MILESTONES[r.catches + 1] || 0);
+      if (!ready && pts >= FPModel.TARGET) break;
+      FPModel.applyCatch(save, pickId, FPModel.rollSize(pickId, rng), id++, zone);
+      if (ready && r.boss.ready) break;
+    }
+    Object.keys(FPContent.SCENES).forEach(k => { if (['afterFirst', 'bonus4', 'bonus8', 'pausenordnung', 'shadow'].includes(k)) r.beats[k] = true; });
+    if (ready) { r.boss.announced = true; r.beats.bossAnnounce = true; r.boss.phase = 1; }
+    localStorage.setItem(FPState.KEY, JSON.stringify(save));
+  }, ready);
+  await page.reload();
+  await page.waitForFunction(() => window.__fp && document.body.dataset.mode === 'title');
+}
+
+/* ═══ SCENARIOS ═════════════════════════════════════════════════ */
+const VIEWS = {
+  phoneS: { width: 360, height: 640 }, phone: { width: 390, height: 844 }, tablet: { width: 820, height: 1180 },
+  laptop: { width: 1280, height: 720 }, desktop: { width: 1920, height: 1080 }, land: { width: 844, height: 390 },
+  landS: { width: 640, height: 360 },
+};
+
+async function fullRun(browser, base, name, view, input, extra) {
+  extra = extra || {};
+  const { page, errors, ctx } = await newPage(browser, base, { viewport: view, touch: input === 'touch', mobile: input === 'touch', seed: extra.seed || 7, reduced: extra.reduced });
+  await shot(page, name + '-01-title');
+  await layoutChecks(page, name + ' title');
+  if (extra.toggle) {
+    await page.click('#titleActions button:has-text("EINSTELLUNGEN")');
+    await page.click('#set-reelMode');
+    check((await snap(page)).settings.reelMode === 'toggle', 'toggle not set');
+    await page.keyboard.press('Escape');
+  }
+  if (input === 'key') { await page.focus('#titleStart'); await page.keyboard.press('Enter'); }
+  else await startFromTitle(page);
+  const shots = {};
+  const s = await play(page, input, {
+    name, toggle: extra.toggle, missFirst: extra.missFirst,
+    onFirst: async (k, s) => {
+      const tag = k === 'reeling' && s.fishing && s.fishing.boss ? 'boss' : k;
+      if (!shots[tag]) { shots[tag] = 1; await shot(page, name + '-' + tag); }
+    },
+    onReel: async (s) => {
+      const f = s.fishing;
+      if (f && f.warned && !shots.warn) { shots.warn = 1; await shot(page, name + '-warn'); }
+      if (f && f.boss && f.phase === 3 && f.P > 0.5 && !shots.boss3) { shots.boss3 = 1; await shot(page, name + '-boss3'); }
+    },
+  });
+  check(s.overlay === 'results', 'did not reach the Fangbescheid');
+  if (extra.missFirst) check(s.missed === 1, 'the missed-bite path was not exercised');
+  check(s.run.completed && s.perm.zieldaten, 'completion not recorded');
+  check(s.run.points >= 10000, 'points below target: ' + s.run.points);
+  check(s.run.catches <= 12, 'more than 12 catches to the threshold: ' + s.run.catches);
+  const z = await page.evaluate(() => ({ shown: document.getElementById('zdValue').textContent, real: FPZieldaten.reveal(), box: !document.getElementById('zieldatenBox').hidden }));
+  check(z.box && z.shown.replace(/\s+/g, ' ') === z.real.replace(/\s+/g, ' '), 'Zieldaten not shown correctly');
+  const share = await page.evaluate(() => FPUI.shareText({ run: { points: 1, catches: 1, boss: { done: true }, register: {} } }));
+  check(share.indexOf(z.real) < 0, 'share text contains the Zieldaten');
+  await shot(page, name + '-results');
+  await layoutChecks(page, name + ' results');
+  // Weiter angeln: the post-game revokes nothing
+  await page.click('#resContinue');
+  await page.waitForFunction(() => window.__fp.snapshot().ui === 'scene' || window.__fp.snapshot().ui === 'idle');
+  const after = await snap(page);
+  check(after.run.completed && after.perm.zieldaten, 'post-game revoked completion');
+  check(s.canon === 0, 'canon guard logged lines');
+  check(!errors.length, 'console: ' + errors.join(' | '));
+  await ctx.close();
+  return s;
+}
+
+async function partialRun(browser, base, name, view, input, catches) {
+  const { page, errors, ctx } = await newPage(browser, base, { viewport: view, touch: input === 'touch', mobile: input === 'touch', seed: 11 });
+  await shot(page, name + '-title');
+  await layoutChecks(page, name + ' title');
+  await startFromTitle(page);
+  const shots = {};
+  await play(page, input, { name, stop: s => s.run.catches >= catches && s.ui === 'idle',
+    onFirst: async (k) => { if (!shots[k]) { shots[k] = 1; await shot(page, name + '-' + k); } },
+    onReel: async (s) => { if (s.fishing && s.fishing.warned && !shots.warn) { shots.warn = 1; await shot(page, name + '-warn'); } } });
+  // overlays at this size
+  for (const [btn, id] of [['#btnRegister', 'register'], ['#btnHelp', 'help']]) {
+    await page.click(btn);
+    await page.waitForFunction((id) => window.__fp.snapshot().overlay === id, id);
+    await layoutChecks(page, name + ' ' + id);
+    await shot(page, name + '-' + id);
+    await page.keyboard.press('Escape');
+  }
+  await page.click('#btnMenu');
+  await shot(page, name + '-menu');
+  await page.click('#menuList button:has-text("EINSTELLUNGEN")');
+  await layoutChecks(page, name + ' settings');
+  await shot(page, name + '-settings');
+  await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+  check(!errors.length, 'console: ' + errors.join(' | '));
+  await ctx.close();
+}
+
+const SCENARIOS = [
+  ['Vollständiger Durchlauf · 390×844 · Maus (halten)', async (b, base) => fullRun(b, base, 'phone-mouse', VIEWS.phone, 'mouse', { missFirst: true })],
+  ['Vollständiger Durchlauf · 360×640 · Tastatur (Leertaste halten)', async (b, base) => fullRun(b, base, 'small-key', VIEWS.phoneS, 'key', { seed: 21 })],
+  ['Vollständiger Durchlauf · 1280×720 · Maus, Einholen umschalten', async (b, base) => fullRun(b, base, 'laptop-toggle', VIEWS.laptop, 'mouse', { toggle: true, seed: 33 })],
+  ['Vollständiger Durchlauf · 844×390 quer · Touch (CDP)', async (b, base) => fullRun(b, base, 'land-touch', VIEWS.land, 'touch', { seed: 44, reduced: true })],
+  ['Kurzlauf · 1920×1080 · Maus, Overlays', async (b, base) => partialRun(b, base, 'desktop', VIEWS.desktop, 'mouse', 2), 'quick'],
+  ['Kurzlauf · 820×1180 Tablet · Touch, Overlays', async (b, base) => partialRun(b, base, 'tablet', VIEWS.tablet, 'touch', 2), 'quick'],
+  ['Kurzlauf · 640×360 quer · Maus, Overlays', async (b, base) => partialRun(b, base, 'landS', VIEWS.landS, 'mouse', 1), 'quick'],
+
+  ['Neuladen mitten im Drill: nichts doppelt, nichts verloren', async (b, base) => {
+    const { page, errors, ctx } = await newPage(b, base, { viewport: VIEWS.phone, seed: 5 });
+    await startFromTitle(page);
+    await play(page, 'mouse', { name: 'reload', stop: s => s.run.catches >= 1 && s.ui === 'idle' });
+    await play(page, 'mouse', { name: 'reload', stop: s => s.ui === 'reeling' && s.fishing && s.fishing.P > 0.3 });
+    const before = await snap(page);
+    await page.reload();
+    await page.waitForFunction(() => window.__fp && document.body.dataset.mode === 'title');
+    let s = await snap(page);
+    check(s.run.catches === before.run.catches && s.run.points === before.run.points, 'reload changed the score');
+    await startFromTitle(page);
+    s = await play(page, 'mouse', { name: 'reload', stop: s => s.run.catches >= before.run.catches + 1 && s.ui === 'idle' });
+    check(s.run.seq === s.run.catches, 'commit count mismatch: seq ' + s.run.seq + ' catches ' + s.run.catches);
+    check(!errors.length, 'console: ' + errors.join(' | '));
+    await ctx.close();
+  }, 'quick'],
+
+  ['Menü unterbricht: im Drill friert alles ein', async (b, base) => {
+    const { page, errors, ctx } = await newPage(b, base, { viewport: VIEWS.laptop, seed: 6 });
+    await startFromTitle(page);
+    await play(page, 'mouse', { name: 'menu', stop: s => s.ui === 'reeling' && s.fishing && s.fishing.P > 0.2 && !s.fishing.warned });
+    await page.mouse.up();
+    await page.keyboard.press('Escape');
+    const a = await snap(page);
+    check(a.overlay === 'menu', 'menu did not open');
+    await sleep(900);
+    const c = await snap(page);
+    check(Math.abs(c.fishing.P - a.fishing.P) < 1e-9 && c.fishing.state === a.fishing.state, 'progress moved while the menu was open');
+    await page.keyboard.press('Escape');
+    check((await snap(page)).overlay === null, 'menu did not close');
+    // focus returns to whatever opened the dialog
+    await page.focus('#btnMenu'); await page.keyboard.press('Enter');
+    check((await snap(page)).overlay === 'menu', 'menu button did not open the menu');
+    await page.keyboard.press('Escape');
+    check(await page.evaluate(() => document.activeElement && document.activeElement.id === 'btnMenu'), 'focus not returned to the menu button');
+    // hidden tab pauses with an overlay
+    await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+    check((await snap(page)).overlay === 'paused', 'no pause when the tab was hidden');
+    await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+    await page.click('#pausedResume');
+    check(!errors.length, 'console: ' + errors.join(' | '));
+    await ctx.close();
+  }, 'quick'],
+
+  ['Finale: Neuladen mitten im Riesenwels setzt am Abschnitt fort', async (b, base) => {
+    const { page, errors, ctx } = await newPage(b, base, { viewport: VIEWS.phone });
+    await nearThreshold(page, true);
+    await startFromTitle(page);
+    await play(page, 'mouse', { name: 'boss-reload', stop: s => s.fishing && s.fishing.boss && s.fishing.phase === 2 && s.fishing.P > 0.1 });
+    await page.reload();
+    await page.waitForFunction(() => window.__fp && document.body.dataset.mode === 'title');
+    let s = await snap(page);
+    check(s.run.boss.phase === 2 && !s.run.completed, 'checkpoint not kept: phase ' + s.run.boss.phase);
+    await startFromTitle(page);
+    s = await play(page, 'mouse', { name: 'boss-reload', stop: s => s.fishing && s.fishing.boss && s.ui === 'reeling' });
+    check(s.fishing.phase === 2, 'finale did not resume at phase 2');
+    s = await play(page, 'mouse', { name: 'boss-reload' });
+    check(s.overlay === 'results' && s.run.completed, 'finale not completed after reload');
+    check(!errors.length, 'console: ' + errors.join(' | '));
+    await ctx.close();
+  }, 'quick'],
+
+  ['Finale: Festhalten bei den Wellen kostet nur den Abschnitt', async (b, base) => {
+    const { page, errors, ctx } = await newPage(b, base, { viewport: VIEWS.laptop });
+    await nearThreshold(page, true);
+    await startFromTitle(page);
+    await play(page, 'mouse', { name: 'boss-retry', stop: s => s.fishing && s.fishing.boss && s.fishing.phase === 2 && s.ui === 'reeling' });
+    const pts = (await snap(page)).run.points;
+    // hold through everything in phase 2
+    const btn = await page.locator('#btnPrimary').boundingBox();
+    await page.mouse.move(btn.x + btn.width / 2, btn.y + btn.height / 2);
+    await page.mouse.down();
+    let s;
+    const t0 = Date.now();
+    do { s = await snap(page); await sleep(30); } while (s.ui !== 'bossretry' && s.overlay !== 'aid' && Date.now() - t0 < 60000);
+    await page.mouse.up();
+    s = await snap(page);
+    check(s.ui === 'bossretry' || s.overlay === 'aid', 'holding through the waves never cost the phase');
+    check(s.run.points === pts, 'a retry cost points');
+    check(s.run.boss.phase === 2, 'retry changed the phase');
+    s = await play(page, 'mouse', { name: 'boss-retry', acceptAid: true });
+    check(s.run.completed, 'not completed after retry');
+    check(s.settings.brake === true, 'aid offer was not applied');
+    check(!errors.length, 'console: ' + errors.join(' | '));
+    await ctx.close();
+  }, 'quick'],
+
+  ['Nach dem Abschluss: Hauptmenü, Fangbescheid erneut, Zieldaten bleiben', async (b, base) => {
+    const { page, errors, ctx } = await newPage(b, base, { viewport: VIEWS.phone });
+    await nearThreshold(page, true);
+    await startFromTitle(page);
+    await play(page, 'mouse', { name: 'post' });
+    await page.click('#resMenu');
+    await page.reload();
+    await page.waitForFunction(() => window.__fp && document.body.dataset.mode === 'title');
+    check(await page.locator('#titleResults').count() === 1, 'no FANGBESCHEID button on the title after completion');
+    await page.click('#titleResults');
+    let z = await page.evaluate(() => !document.getElementById('zieldatenBox').hidden && document.getElementById('zdValue').textContent.length > 4);
+    check(z, 'Zieldaten not shown again');
+    await page.click('#zdValue');
+    await page.click('#resContinue');
+    await play(page, 'mouse', { name: 'post', stop: s => s.run.catches >= 13 && s.ui === 'idle' });
+    const s = await snap(page);
+    check(s.run.completed && s.perm.zieldaten, 'post-game revoked access');
+    // "Neues Protokoll" keeps the released Zieldaten and achievements
+    await page.click('#btnMenu');
+    await page.click('#menuList button:has-text("EINSTELLUNGEN")');
+    await page.click('#btnNewRun');
+    await page.click('#confirmYes');
+    const n = await snap(page);
+    check(!n.run.completed && n.run.points === 0 && n.perm.zieldaten && n.perm.achievements > 0, 'new protocol lost permanent progress');
+    check(!errors.length, 'console: ' + errors.join(' | '));
+    await ctx.close();
+  }, 'quick'],
+
+  ['Speicher beschädigt / nicht verfügbar: klarer Hinweis, Spiel läuft', async (b, base) => {
+    let r = await newPage(b, base, { viewport: VIEWS.phone, init: () => { try { localStorage.setItem('fp_state_v1', '{kaputt'); } catch (_) {} } });
+    let note = await r.page.evaluate(() => !document.getElementById('storageNote').classList.contains('hidden') && document.getElementById('storageNote').textContent);
+    check(note && /unlesbar/.test(note), 'no note for a corrupt save');
+    check(await r.page.evaluate(() => localStorage.getItem('fp_state_v1_unlesbar') === '{kaputt'), 'corrupt save not backed up');
+    await r.ctx.close();
+    r = await newPage(b, base, { viewport: VIEWS.phone, init: () => {
+      Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new Error('blocked'); } });
+    } });
+    note = await r.page.evaluate(() => document.getElementById('storageNote').textContent);
+    check(/speichert nichts/.test(note), 'no note for unavailable storage');
+    await startFromTitle(r.page);
+    await play(r.page, 'mouse', { name: 'nostore', stop: s => s.run.catches >= 1 && s.ui === 'idle' });
+    check(!r.errors.length, 'console: ' + r.errors.join(' | '));
+    await r.ctx.close();
+  }, 'quick'],
+
+  ['Tastatur: Fokus, Esc, Kurztasten, Dialoge schließen sauber', async (b, base) => {
+    const { page, errors, ctx } = await newPage(b, base, { viewport: VIEWS.laptop, seed: 9 });
+    await page.keyboard.press('Tab');
+    check(await page.evaluate(() => document.activeElement && document.activeElement.closest('#titleActions') !== null), 'Tab does not reach the title buttons');
+    await page.focus('#titleStart'); await page.keyboard.press('Enter');
+    await play(page, 'key', { name: 'keys', stop: s => s.ui === 'idle' });
+    await page.keyboard.press('h');
+    check((await snap(page)).overlay === 'help', 'H did not open help');
+    // Tab stays inside the dialog
+    for (let i = 0; i < 6; i++) await page.keyboard.press('Tab');
+    check(await page.evaluate(() => document.getElementById('help').contains(document.activeElement)), 'focus escaped the dialog');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('r');
+    check((await snap(page)).overlay === 'register', 'R did not open the register');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('3');
+    check(await page.evaluate(() => document.querySelector('.zone-opt[data-zone="rohr"]').getAttribute('aria-checked') === 'true'), 'key 3 did not choose the pipe');
+    await page.keyboard.press('ArrowLeft');
+    check(await page.evaluate(() => document.querySelector('.zone-opt[data-zone="wasser"]').getAttribute('aria-checked') === 'true'), 'arrow did not move the spot');
+    await page.keyboard.press('m');
+    const s = await snap(page);
+    check(!s.settings.sound && !s.settings.music, 'M did not mute');
+    check(!errors.length, 'console: ' + errors.join(' | '));
+    await ctx.close();
+  }, 'quick'],
+];
+
+(async () => {
+  const srv = await serve();
+  const base = 'http://127.0.0.1:' + srv.address().port;
+  const browser = await chromium.launch();
+  console.log('\nFangprotokoll — Browsertests (Chromium ' + browser.version() + ')\n');
+  for (const [name, fn, tag] of SCENARIOS) {
+    if (ONLY === 'quick' && tag !== 'quick') continue;
+    if (ONLY && ONLY !== 'quick' && !name.toLowerCase().includes(ONLY.toLowerCase())) continue;
+    const t = Date.now();
+    try { await fn(browser, base); passed++; console.log('  ✓ ' + name + '  (' + ((Date.now() - t) / 1000).toFixed(1) + ' s)'); }
+    catch (e) { failed++; console.log('  ✗ ' + name + '\n      ' + e.message.split('\n')[0]); results.push([name, e]); }
+  }
+  await browser.close();
+  srv.close();
+  console.log('\n' + passed + ' bestanden, ' + failed + ' fehlgeschlagen.\n');
+  process.exit(failed ? 1 : 0);
+})();

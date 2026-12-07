@@ -1,0 +1,561 @@
+# Die Kalibrierungsanlage: Fangprotokoll
+
+Ein Zusatzprotokoll aus der Kalibrierungsanlage. Team_Aperture.
+
+> **Jeder Fang zählt. Auch die albernen.**
+
+Im stillgelegten Kühlbecken 4 hat die Anlage eine ungeklärte Anomalie
+gemessen. Zur Klärung eröffnet sie ein Fangprotokoll: 10.000 Fangpunkte,
+jeder registrierte Fang zählt, Fische werden vermessen und freigelassen.
+R-3MI hat noch nie geangelt, nur kalibriert. V-TGM hat endlich ein Protokoll
+gefunden, das ihr gefällt.
+
+Ein gemütliches kleines Angelabenteuer am Wasser: auswerfen, warten,
+anschlagen, einholen, staunen. Am Ende wartet die Anomalie in der Beckenmitte,
+und die ist, wie sich herausstellt, ein Fisch. Ein sehr großer.
+
+* **Spieldauer:** etwa 15–25 Minuten beim ersten entspannten Durchlauf
+  (Zielwert, kein Minimum; wer schnell lernt, ist schneller fertig).
+* **Schwierigkeit:** angepeilt 1,5–2,0 von 5. Nachsichtig bei jeder
+  Pflichthandlung, ohne Reaktionstests, ohne Strafen.
+* **Technik:** statische Seite für GitHub Pages. HTML, CSS, JavaScript, kein
+  Build, kein Backend, kein Konto. Deutsch; R-3MI spricht Deutsch, V-TGM
+  Englisch mit deutschen Untertiteln, die Anlage Deutsch in Großbuchstaben.
+
+---
+
+## Ablauf
+
+1. **Einführung.** Die Anlage eröffnet das Protokoll, R-3MI und V-TGM stehen
+   auf der Plattform. Eine Handvoll Zeilen, überspringbar.
+2. **Der erste Fang ist die Übung.** V-TGM erklärt jeden Schritt in dem
+   Moment, in dem er dran ist: auswerfen, warten, anschlagen, einholen, bei
+   der Zugwarnung loslassen. Dieser Biss läuft nie ab, dieser Fisch kann nicht
+   entkommen. Es ist immer ein Rotauge.
+3. **Angeln.** Drei Stellen, alle gleich leicht erreichbar: **Schilf**,
+   **Offenes Wasser**, **Altes Rohr**. Die Wahl bestimmt, *was* beißt, nie,
+   *wie schwer* es ist.
+4. **Kleine Wegmarken.** Nach dem 4., 8. und 12. Fang gibt es
+   Protokollzuschläge, dazu kurze Gespräche: die Pausenordnung meldet sich,
+   V-TGM hat Kaffee und Tee mitgebracht, etwas Großes zieht einen Schatten
+   durchs Becken. Der Himmel geht dabei vom Nachmittag über die goldene
+   Stunde in die Dämmerung; die Lampe auf der Plattform geht an.
+5. **10.000 Fangpunkte.** Die Anlage meldet einen abnormen Messwert in der
+   Beckenmitte (Größe: ja). R-3MI hält den Teich für kaputt. V-TGM nicht.
+   Der Schatten bleibt sichtbar, bis der Wurf in die Mitte erfolgt.
+6. **Der Riesenwels.** Drei Abschnitte mit denselben Knöpfen (siehe unten).
+7. **Ende.** Die beiden sitzen am Wasser, mit Tee und Kaffee. Danach der
+   **Fangbescheid** mit den **Zieldaten**.
+8. **Nachspiel.** WEITER ANGELN: Glühwürmchen, Nacht, freies Angeln. Nichts
+   wird wieder gesperrt.
+
+---
+
+## Steuerung
+
+| Aktion                        | Maus / Touch                     | Tastatur                     |
+|-------------------------------|----------------------------------|------------------------------|
+| Hauptaktion (Auswerfen, Anschlagen, Weiter) | großer Knopf unten | Leertaste oder Enter         |
+| Einholen                      | Knopf gedrückt halten            | Leertaste/Enter halten       |
+| Einholen ohne Halten          | Einstellungen → Einholen: UMSCHALTEN, dann antippen = an/aus | ebenso |
+| Stelle wählen                 | Stelle im Wasser oder unten antippen | 1, 2, 3 oder ← →         |
+| Fangregister                  | FANGBUCH oben                    | R                            |
+| Hilfe                         | HILFE oben                       | H                            |
+| Menü / Pause                  | MENÜ oben                        | Esc                          |
+| Ton aus/an                    | Einstellungen                    | M                            |
+
+Alles geschieht beim **Drücken**, nicht beim Loslassen. Ein Anschlag geht
+deshalb ohne Absetzen direkt ins Einholen über. Tastenwiederholung wird
+ignoriert. Wer während eines Drills den Finger vom Knopf zieht, das Fenster
+verlässt oder das Menü öffnet, hört auf einzuholen und verliert nichts.
+
+Die Statuszeile über dem Knopf sagt jederzeit, was gerade möglich ist.
+**HILFE** erklärt das ganze Spiel, ohne dass man etwas anderes lesen muss.
+
+---
+
+## Der Drill: eine Anzeige, ein Trick
+
+Während des Einholens zeigt die **Spannungsanzeige** drei Bereiche, beschriftet
+und gemustert (nicht nur farbig): **LOCKER** (langsam), **GUT** (volle
+Geschwindigkeit), **ZU STRAFF** (kein Fortschritt). Halten erhöht die
+Spannung, Loslassen lässt sie sinken. Darunter: **BELASTUNG** und **SCHNUR**
+(Fortschritt in Prozent).
+
+* Vor jedem starken Zug kommt die Warnung **ZUG KOMMT — LOSLASSEN!**: als
+  Banner, als Sprechblase am Fisch, als Ton und für Screenreader. Während der
+  Warnung bringt Halten nichts. Während des Zugs kostet Halten ein wenig Schnur,
+  Loslassen kostet nichts. Das ist der ganze Trick.
+* **Zu straff** bleibt folgenlos, bis die Belastung voll ist (1,5–2,7 s
+  Kulanz). Dann gibt die Leine nach: 10 % Schnur zurück, sonst nichts. Erst
+  nach mehreren solchen Rucken entkommt ein Fisch. **Ein entkommener Fisch
+  kostet nie Punkte.**
+* Ein gewöhnlicher Fang dauert 8–20 Sekunden aktives Einholen, meist weniger.
+  Fundstücke sind schwer, wehren sich aber nicht: keine Warnungen, schnell da.
+
+**Hilfen, automatisch:** Nach verpassten Bissen bleibt beim nächsten Biss mehr
+Zeit (3,6 s, bis 6 s). Nach Schwierigkeiten (verpasste Bisse in Folge,
+entkommene Fische, ein wiederholter Abschnitt im Finale) wird der Bereich GUT
+breiter, die Züge werden sanfter, die Warnungen länger, die Kulanz größer. Nach
+sauberen Fängen geht das langsam wieder zurück. Nie eine Strafe.
+
+**Hilfen, wählbar:** *Angelhilfe: IMMER AN* (die sanfteste Stufe dauerhaft),
+*Leinenbremse* (lässt bei Zügen und zu straffer Schnur von selbst los, dann
+genügt Halten). Nach einigen Schwierigkeiten bietet V-TGM die Leinenbremse
+einmal an.
+
+Normales Warten dauert 2–4,6 s, höchstens 7 s. Kleine Zuckungen am Schwimmer
+sind Neugier, kein Biss; ein zu früher Anschlag kostet nichts.
+
+---
+
+## Fangpunkte
+
+| Seltenheit         | Punkte | Einträge |
+|--------------------|-------:|----------|
+| ● gewöhnlich       |    700 | 10       |
+| ◆ ungewöhnlich     |    900 | 5        |
+| ★ selten           |  1.100 | 1        |
+| ✦ legendär (Finale)|  2.500 | Riesenwels |
+
+Jeder eingeholte Fang zählt, auch Fundstücke und Wiederholungen. Nach dem 4.,
+8. und 12. Fang je **+600 Protokollzuschlag**.
+
+**Obergrenze:** 12 × 700 + 3 × 600 = 10.200. Spätestens der **12.
+erfolgreiche Fang** erreicht 10.000, ganz gleich, was anbeißt. Nichts Seltenes
+ist nötig. `tests/run.js` rechnet das aus dem Modell nach und simuliert
+5.000 Läufe mit zufälligen Stellen: mindestens 11, höchstens 12, im Mittel
+11,96 Fänge. Bei genau 10.000 oder darüber wird das Finale genau einmal
+ausgelöst, ohne Zufall und ohne Bedingung.
+
+**Was beißt:** Der erste Fang ist das Rotauge, der zweite ein Fundstück, der
+dritte ein noch unbekannter, möglichst nicht gewöhnlicher Fisch. Danach
+entscheidet ein Gewicht aus Stelle × Seltenheit × „noch nicht gesehen“
+(dreifach), und im ersten Lauf kommen die letzten zwei Fänge nicht sofort
+wieder. Im Nachspiel steigt die Chance auf Unbekanntes mit jedem Fang ohne
+Neuheit, und nach zwei solchen Fängen kommt sicher etwas Unbekanntes von der
+gewählten Stelle, falls es dort noch etwas gibt. Das Register zeigt bei
+unbekannten Einträgen, wo sie meist zu finden sind. Wer dem Hinweis folgt, hat
+das Register nach dem Abschluss in höchstens 25 weiteren Fängen voll.
+
+---
+
+## Das Fangregister
+
+16 reguläre Einträge (8 Fische, 8 Fundstücke) und eine Anomalie. Jeder mit
+eigenem Bild, Namen, Einordnung, Seltenheit, Verhalten, Systemtext,
+Beschreibung, einer kurzen Reaktion beim ersten Fang und wechselnden
+Zeilen bei Wiederholungen. Unbekanntes erscheint als Silhouette.
+
+| Eintrag | Art | Seltenheit | Verhalten |
+|---|---|---|---|
+| Rotauge | Fisch | ● | gemütlich (Übung) |
+| Flussbarsch | Fisch | ● | ruckartig |
+| Karpfen | Fisch | ● | stur |
+| Schleie | Fisch | ● | sanft, keine Züge |
+| Stichling | Fisch | ● | gemütlich |
+| Hecht | Fisch | ◆ | kraftvoll, zwei angekündigte Züge |
+| Aal | Fisch | ◆ | zappelig |
+| Goldfisch | Fisch | ★ | flink |
+| Schraube „WICHTIG“ | Fundstück | ● | schwer |
+| Runde Boje | Fundstück | ◆ | treibend |
+| Gummiente | Fundstück | ● | treibend |
+| Gummistiefel | Fundstück | ● | schwer |
+| Rote Kaffeetasse | Fundstück | ● | schwer |
+| Pausenantrag, laminiert | Fundstück | ● | treibend |
+| Spiegelmodul | Fundstück | ◆ | schwer |
+| Emailleschild | Fundstück | ◆ | schwer |
+| Riesenwels | Anomalie | ✦ | drei Abschnitte |
+
+Alle Bilder sind eigene, im Code gezeichnete SVGs (`js/art.js`), nichts ist
+aus anderen Protokollen übernommen.
+
+---
+
+## Das Finale: der Riesenwels
+
+Nach 10.000 Punkten kündigt die Anlage die Anomalie an; ein tiefer Ton, ein
+großer Schatten in der Beckenmitte. Der Wurf in die Mitte ist eine bewusste
+Handlung des Spielers. Der Biss läuft nicht ab (der Wels beißt einfach noch
+einmal). Dann drei Abschnitte mit **denselben** Knöpfen:
+
+1. **STETIGER ZUG**: schwerer, gleichmäßiger Zug. Ruhig halten.
+2. **DREI WELLEN**: genau drei Züge, jeder 2,4 s vorher angekündigt.
+   Loslassen, weiter einholen.
+3. **ANNÄHERUNG**: ruhig; V-TGM greift mit an die Rute. Der Kopf
+   durchbricht die Oberfläche.
+
+Ein aufmerksamer Spieler braucht etwa 50 Sekunden aktiven Drill (Test:
+40–90 s). **Jeder geschaffte Abschnitt wird gespeichert.** Misslingt ein
+Abschnitt (mehrere Rucke an der Leine), beginnt nur dieser neu: kein Punkt
+verloren, kein normales Angeln dazwischen, keine Wartezeit. Danach bietet
+V-TGM die Leinenbremse an. Wer neu lädt, setzt am gespeicherten Abschnitt
+fort. Auf dem Touchscreen ist nichts anders als mit der Maus.
+
+Dann: die Enthüllung, eine lächerlich präzise Klassifikation, zwei Reaktionen,
+die Freilassung, das Ende.
+
+---
+
+## Ende, Fangbescheid, Nachspiel
+
+Das Ende ist ein ruhiger Moment: Nacht, Lampe, die beiden sitzen mit Tee und
+Kaffee am Wasser, ein paar leise Zeilen. Danach der **FANGBESCHEID**:
+Fangpunkte, registrierte Fänge, Fangregister, größter Fisch, Riesenwels,
+Erfolge, Angelzeit (nur zur Information). Darunter **ZIELDATEN FREIGEGEBEN**,
+zum Kopieren antippen.
+
+* **WEITER ANGELN** führt ins Nachspiel.
+* **PROTOKOLLAUSZUG KOPIEREN** kopiert einen kurzen Text zum Teilen, **ohne**
+  Zieldaten.
+* **HAUPTMENÜ**. Dort, nach jedem Neuladen und im Pausenmenü gibt es
+  **FANGBESCHEID ANSEHEN**, mit denselben Zieldaten.
+
+Es gibt keine Bewertung und keinen Rang: jeder Abschluss bekommt dieselbe
+Belohnung.
+
+### Erfolge
+
+Zwölf, alle freiwillig, keiner schließt einen anderen aus, keiner verlangt
+einen Neustart, alle sind auch nach dem Abschluss noch erreichbar. Sie
+überstehen „Neues Protokoll“.
+
+PETRI PROTOKOLL · MISCHPROBE · ORTSKUNDIG (alle drei Stellen) · RUHIGE HAND
+(ein Fisch ohne jede Überlastung) · RUNDE SACHE · WICHTIGER FUND ·
+KAFFEEVERSORGUNG · AKTENKUNDIG (8 Einträge) · GROSSER FANG (10.000) ·
+WELSFLÜSTERER · NUR NOCH EIN WURF (nach dem Abschluss) · LÜCKENLOSES
+FANGREGISTER (alle 16; die Anomalie zählt extra).
+
+---
+
+## Zieldaten
+
+Der Fangbescheid zeigt die Zieldaten. Im Repository steht bewusst ein
+**Platzhalter**, der zu `N 00° 00.000 · E 000° 00.000` entschlüsselt.
+Der Block ist in **`js/zieldaten.js`** mit
+`▼▼▼ ECHTE ZIELDATEN HIER EINTRAGEN ▼▼▼` markiert. Umbrochen wird die Anzeige
+nur an „ · “.
+
+**Bitte nie im Klartext eintragen.** Stattdessen:
+
+1. `werkzeuge/zieldaten.html` im Browser öffnen (direkt als Datei oder über
+   den lokalen Server; das Werkzeug sendet nichts),
+2. die Werte genau so eintippen, wie sie erscheinen sollen,
+3. den erzeugten Code (`FP1:…`) statt des Platzhalters in
+   `const ZIELDATEN = '…';` einsetzen,
+4. `node tests/run.js` ausführen (prüft, dass der Wert verschleiert ist und
+   sich entschlüsseln lässt) und das Ende einmal ansehen.
+
+Ein Code für das Pausenprotokoll (`PP1:`) funktioniert hier absichtlich nicht
+(eigenes Präfix, eigenes Salz). Ein im Klartext eingetragener Wert wird nicht
+angezeigt; stattdessen erscheint ein Hinweis an den Betreiber.
+
+Das ist **Verschleierung, keine Verschlüsselung und keine Sicherheit**: Sie
+schützt vor dem schnellen Blick in den Quelltext und vor einer Textsuche, nicht
+vor jemandem, der `FPZieldaten.decode(…)` in der Konsole ausführt. Vor dem
+Abschluss stehen die Zieldaten nirgends im Dokument, in keiner Meldung, keinem
+Log, keinem Registerauszug und keinem Protokollauszug. Das prüfen die
+Browsertests in jedem Zustand.
+
+---
+
+## Speicherung
+
+`localStorage`, Schlüssel **`fp_state_v1`** (Version 1). Kein Schlüssel eines
+anderen Protokolls wird gelesen oder verändert; ein Test stellt sicher, dass
+das Spiel nur `fp_…`-Schlüssel benutzt.
+
+* **Gespeichert** wird bei jedem Wurf, jedem Fang, jedem geschafften Abschnitt
+  im Finale, jeder Einstellung und jedem Story-Schritt, nicht pro Bild.
+  Inhalt: Einstellungen, Register mit Bestmaßen, Fänge, Punkte, Zuschläge,
+  gesehene Gespräche, Hilfestufe, Bereitschaft und Abschnitt des Finales,
+  Abschluss, Angelzeit; dauerhaft: Erfolge, freigegebene Zieldaten.
+* **Ein Fang zählt genau einmal.** Jeder Wurf trägt die Nummer des nächsten
+  Fangs. Gutgeschrieben wird nur, wenn sie genau eins über dem letzten liegt.
+  Doppelklick, doppelte Animation, Neuladen: nichts zählt doppelt.
+* **Neuladen mitten im Wurf oder Drill:** Gefangenes bleibt gefangen, der
+  laufende Wurf beginnt frisch. Im Finale geht es am gespeicherten Abschnitt
+  weiter. Nach dem Abschluss: sofort Fangbescheid, Zieldaten und Nachspiel.
+* **Beschädigter Speicher:** Der unlesbare Text wird unter
+  `fp_state_v1_unlesbar` beiseitegelegt, das Spiel beginnt neu und sagt das.
+  Jedes Feld eines lesbaren Stands wird geprüft und begrenzt; ein
+  Widerspruch wird zugunsten dessen aufgelöst, was der Spieler sichtbar
+  erreicht hat (ein Abschluss bleibt ein Abschluss).
+* **Kein Speicher** (privates Fenster, gesperrt): ein Hinweis im Titel,
+  gespielt werden kann trotzdem bis zum Neuladen.
+* **NEUES PROTOKOLL** (Einstellungen) fragt nach und behält Erfolge,
+  Einstellungen und freigegebene Zieldaten. **ALLES LÖSCHEN** fragt nach und
+  entfernt alles.
+* Spätere Versionen: `FPState.migrate()` ist der Ort für Übernahmen; jede
+  neue Version normalisiert über denselben Weg.
+
+---
+
+## Bedienung, Barrierefreiheit
+
+* **Mobil zuerst:** ab 360 × 640, Hoch- und Querformat, nichts erzwingt eine
+  Richtung. Oben steht die Information (Punkte, Ziel, Gespräch), unten die
+  Bedienung. **Kein Gespräch verdeckt je die Bedienung**; die Szene ordnet
+  Plattform und Stellen so an, dass sie nicht hinter der Oberfläche liegen.
+* **Große, stabile Ziele:** alles mindestens 44 px. Der Hauptknopf ist
+  60–64 px hoch. Kein klickbares Element wird durch Hover, Fokus, Druck oder
+  Animation verschoben oder skaliert, nur innere Ebenen reagieren.
+* **Nie nur Farbe:** Bereiche sind beschriftet und gemustert, Zustände
+  stehen als Text da (BISS!, ZUG KOMMT, ZU STRAFF, ✓, ✔/○).
+* **Nie nur Ton:** jedes Geräusch hat ein sichtbares Gegenstück (Sprechblase,
+  Banner, Statuszeile, Meldung). Wichtiges geht über Live-Regionen an
+  Screenreader, Dialoge vollständig mit Untertitel.
+* **Fokus:** sichtbar überall. Dialoge holen den Fokus hinein, halten Tab
+  darin, schließen mit Escape und geben ihn an den Auslöser zurück. Stellen
+  sind eine Radiogruppe mit Pfeiltasten.
+* **Halten ist nie Pflicht:** *Einholen: UMSCHALTEN* und die Leinenbremse.
+  Ein Klick ohne Zeiger und Taste (Hilfstechnik) schaltet das Einholen um.
+* **Pause:** Menü, Register, Hilfe und jede Abfrage frieren den Drill ein.
+  Ist der Tab verborgen, hält das Spiel an und zeigt ANGEHALTEN. Zurück
+  ohne Verlust.
+* **Weniger Bewegung:** folgt `prefers-reduced-motion` oder der Einstellung.
+  Wellen, Wippen, Wolken, Pulse und Tippen werden beruhigt; Schwimmer, Schnur,
+  Fisch und alle Hinweise bleiben vollständig sichtbar.
+* **Zeit statt Bilder:** Spiel und Animation laufen nach vergangener Zeit,
+  unabhängig von der Bildrate. Ein langer Frame wird in kleine Schritte
+  geteilt, nie übersprungen.
+
+---
+
+## Ton und Musik
+
+Alles Hörbare entsteht im Browser (Web Audio), wie in KA-II: Auswerfen,
+Platschen, Zupfen, Biss, Rollenklicken (folgt der tatsächlich eingeholten
+Schnur), Warnung, Zug, Landung, Neuentdeckung, Zuschlag, Erfolg, der Wels,
+das Ende; dazu Wasser an der Plattform, tagsüber Vögel, nachts Grillen. Ton
+startet erst nach der ersten Eingabe und folgt den gespeicherten
+Einstellungen.
+
+**Musik ersetzen:** vier Plätze in `assets/music/`:
+
+| Datei | spielt |
+|---|---|
+| `menue.mp3` | Titel |
+| `teich.mp3` | Angeln |
+| `riesenwels.mp3` | ab der Ankündigung bis zum Fang |
+| `abschluss.mp3` | Ende und Fangbescheid |
+
+Fehlt eine Datei, spielt an ihrer Stelle eine leise, im Browser erzeugte
+Musik. Musik läuft in Schleife, wird unter Dialog leiser und folgt
+*Musik AN/AUS*. Einzelheiten: `assets/music/README.md`. Klangeffekte sind
+Code (`js/audio.js`, Tabelle `SFX`); wer sie ersetzen will, ersetzt dort die
+jeweilige Funktion.
+
+---
+
+## Kanon und Bezüge
+
+> **Hinweis für Betreiber.** Diese Liste nennt Motive aus früheren
+> Protokollen, aber keine Lösungen, Enden, Gastfiguren oder Codes.
+
+Die Welt der Kalibrierungsanlage kennt keine Begriffe aus unserer Welt.
+Das Spiel gibt **Zieldaten** im Sinne dieser Welt aus und erklärt nie, wozu.
+R-3MI und V-TGM heißen R-3MI und V-TGM, niemals anders. Alles bleibt
+familienfreundlich. `js/canon.js` hält die Regeln an einer Stelle (gleicher
+Ansatz wie im Pausenprotokoll, eigene Datei): Jede gesprochene Zeile wird zur
+Laufzeit geprüft (Probleme werden protokolliert, nie angezeigt), und
+`tests/run.js` prüft alle spielerseitigen Texte in `js/content.js`,
+`index.html` und den Oberflächenmodulen.
+
+**Geprüfte Referenz-Repositories (nur gelesen, nicht verändert):**
+`kalibrierungsanlage` (KA-I), `rundheitsprotokoll`, `anlage-ii`
+(KA-II, Die Reaktivierung), `pausenprotokoll`. Aus ihnen übernommen wurden
+ausschließlich die Figurenbeschreibungen (Aussehen, Sprache, Tee/Kaffee), die
+Gestaltungs-Tokens (Farben, Schriften, Schaltflächenregel) und das
+Verfahren für Kanonprüfung und Zieldaten-Verschleierung, alles neu
+geschrieben. Ein Test vergleicht byteweise, dass keine Datei kopiert ist
+(er läuft, wenn die Referenz-Repositories unter `../team-aperture/` liegen;
+für diesen Stand ist er gelaufen).
+
+**Bezüge im Spiel**, je eins bis zwei pro Protokoll, alle freiwillig und auch
+ohne Vorwissen verständlich:
+
+| Protokoll | Bezug | belegt in |
+|---|---|---|
+| KA-I | Fundstück **Spiegelmodul** aus einer alten Strahlkammer (nur das Bauteil, kein Rätsel) | `kalibrierungsanlage/index.html` (Spiegelmodule in den Sektoren) |
+| Rundheitsprotokoll | **Runde Boje** mit übergenauer Rundheitsprüfung (98,7 % ist ein neuer Witz, kein Wert aus dem Spiel) | Thema des Protokolls |
+| KA-II | **Emailleschild** mit dem Leitsatz TESTEN. MESSEN. VERBESSERN. | `anlage-ii/chapter1/chapter1.js` (altes Schild) |
+| Pausenprotokoll | **Schraube „WICHTIG“**, **Pausenantrag** (Vordruck 7C/P-1, gestempelt GENEHMIGT; nur der Name, nicht das Formularrätsel), die **Pausenordnung** fragt, ob Angeln eine Tätigkeit ist, Kaffee für V-TGM und Tee für R-3MI, im Ende die **Anleitung zum Hinsetzen** (Ausgabe 4, zwölf Seiten) | `pausenprotokoll/js/content.js`, `README.md` |
+
+Neu und eigen: die Gummiente mit Exemplarnummer, der Gummistiefel als „nicht
+schwimmende Einheit“, die rote Tasse (ausdrücklich *nicht* V-TGMs eigene).
+Für einen möglichen Nachfolger ist nichts vorweggenommen; zu KA-III steht
+nichts im Spiel.
+
+**Kein „Papa“:** Eine Angelführer-Figur dieses Namens ist in keinem der
+geprüften Repositories und in keiner verfügbaren Notiz belegt. Nach Vorgabe
+übernehmen R-3MI und V-TGM die Einführung selbst. V-TGM ist hier die erfahrene
+Anglerin und hält den Kescher. Wenn es zu Papa verbindliche Notizen gibt,
+ist die Einführung (`SCENES.intro` in `js/content.js`) die Stelle für ihn.
+
+---
+
+## Aufbau
+
+```
+index.html             HUD, Bedienung, Dialogleiste, alle Overlays
+css/base.css           Tokens (KA-II/Pausenprotokoll + Wasser, Moos, Lampe), Schaltflächen
+css/hud.css            HUD, Dialog, Bedienung, Spannungsanzeige, Stellen, Sprechblase
+css/overlays.css       Titel, Menü, Register, Hilfe, Einstellungen, Erfolge, Fang, Bescheid
+css/responsive.css     kleine und flache Bildschirme, weniger Bewegung, Kontrastmodus
+js/canon.js            Kanonregeln
+js/content.js          alles, was gesagt wird, und alles, was beißt
+js/art.js              die Bilder des Fangregisters (SVG)
+js/model.js            das Spiel ohne Bildschirm: Auswahl, Punkte, Drill-Zustandsmaschine, Erfolge
+js/state.js            Speicherung, Prüfung, Übernahme
+js/zieldaten.js        Verschleierung, Platzhalter
+js/audio.js            Klang, Umgebung, Musik
+js/robots.js           R-3MI und V-TGM (Canvas, Posen, Porträts)
+js/scene.js            das Becken: Himmel, Anlage, Wasser, Plattform, Schnur, Fang
+js/dialogue.js         Dialogleiste
+js/ui.js               HTML-Oberfläche und Fokus
+js/game.js             der Ablauf
+js/app.js              Start
+werkzeuge/zieldaten.html  Betreiberwerkzeug
+assets/music/          Musikplätze (leer = erzeugte Musik)
+tests/run.js           Logik- und Inhaltstests (Node)
+tests/e2e.js           Browsertests (Playwright/Chromium)
+```
+
+`js/model.js` entscheidet alles, was ein Ergebnis bestimmt, und läuft
+unverändert im Browser und in Node. Die Seite zeichnet nur, was es sagt, und
+gibt ihm drei Eingaben: auswerfen, anschlagen, einholen an/aus. Der Drill ist
+eine ausdrückliche Zustandsmaschine (`casting → waiting → bite → reeling →
+landing → landed`, dazu `missed`, `escaped`, `retrieved`, im Finale
+`phaseclear` und `bossretry`). Sie wird mit vergangener Zeit fortgeschaltet,
+ohne Timer.
+
+---
+
+## Lokal starten
+
+Irgendein statischer Server im Repository-Ordner, zum Beispiel:
+
+```
+python3 -m http.server 8000
+# dann http://localhost:8000/
+```
+
+Direkt als Datei (`file://`) funktioniert das Spiel ebenfalls; nur die
+Musikdateien und das Kopieren in die Zwischenablage können dort vom Browser
+eingeschränkt sein.
+
+**Browser-Annahmen:** aktuelle Versionen von Chrome/Edge, Firefox und Safari
+(ES2018, Canvas 2D, Pointer Events, Web Audio, `localStorage`). Kein Polyfill,
+kein Build. Schriften kommen von Google Fonts; ohne sie greifen
+Systemschriften.
+
+---
+
+## Tests
+
+```
+node tests/run.js        # Logik, Inhalt, Kanon, Speicherung, Zieldaten (Node 18+, ohne Abhängigkeiten)
+node tests/e2e.js        # Browser: echte Seite, echte Knöpfe (braucht playwright + Chromium)
+node tests/e2e.js quick  # nur die kurzen Browserszenarien
+SHOTS=ordner node tests/e2e.js   # zusätzlich Bildschirmfotos jedes Zustands
+```
+
+### Was wirklich gelaufen ist
+
+Stand dieses Branches, ausgeführt in einem Linux-Container mit Node und
+Chromium (Playwright). Es gibt **noch keinen menschlichen Testlauf**; alles
+hier ist automatisch.
+
+**`tests/run.js`: 58 bestanden, 0 fehlgeschlagen.** Darunter:
+
+* Fangpunkte: 10.000 nach spätestens 12 Fängen, rechnerisch und in 5.000
+  gesetzten Läufen mit zufälligen Stellen (gemessen: 11 bis 12 Fänge, im
+  Mittel 11,96). 11 Mindestfänge reichen nachweislich nicht, die Grenze ist
+  also echt. Die Schwelle löst genau einmal aus, nie gibt es negative Punkte.
+* Abwechslung: erster Fang immer das Rotauge, Fang 2 ein Fundstück, Fang 3
+  ein neuer Fisch, im ersten Durchlauf nie derselbe Eintrag zweimal
+  hintereinander; jeder Eintrag kommt an mindestens einer Stelle tatsächlich
+  vor. Nach dem Abschluss ist das ganze Register in höchstens 25 weiteren
+  Fängen erreichbar (Stellenhinweis befolgt, 500 Läufe).
+* Genau einmal: derselbe Fang zweimal übergeben, veraltete oder
+  übersprungene Fang-IDs, Erfolge, Meilensteinzuschläge.
+* Drill-Zustandsmaschine: nur gültige Übergänge, Wartezeit 2 bis 5 s (nie
+  über 7 s), Einführungsbiss unverlierbar, jeder starke Zug mindestens 1,5 s
+  vorher angekündigt, Überlastung mit Schonfrist, Dauerhalten führt nur zu
+  Rückschritten. Mit Leinenbremse oder Hilfestufe 2 landet auch ein spät
+  reagierender Spieler jeden Fang.
+* Riesenwels: drei Abschnitte, ein aufmerksamer Spieler braucht etwa 50 s
+  Drill; ein Fehlschlag wiederholt nur den Abschnitt; Kontrollpunkte
+  überleben Speichern und Laden; mit Hilfe schafft auch Dauerhalten den
+  Wels.
+* Speicherung: leer, nicht verfügbar, unlesbar, scheitert beim Schreiben,
+  alte und teilweise Stände, Neues Protokoll gegenüber Alles löschen,
+  eigener Speicherschlüssel.
+* Inhalt und Kanon: V-TGM spricht Englisch und hat immer deutsche
+  Untertitel, nur bekannte Sprecher, keine verbotenen Begriffe oder falschen
+  Namen in Inhalt und sichtbaren Oberflächentexten.
+* Zieldaten: Wert verschleiert und zurückzugewinnen, Hin- und Rückweg des
+  Betreiberwerkzeugs, kein Klartext in `js/`, `css/` oder `index.html`.
+
+**`tests/e2e.js`:** _Der vollständige Lauf auf dem aktuellen Stand wird
+gerade ausgeführt; die Tabelle folgt im nächsten Commit._
+
+In jedem Zustand jedes Szenarios wird außerdem geprüft: keine
+Konsolenfehler (außer den erwarteten 404 der leeren Musikplätze), kein
+waagerechtes Überlaufen, alle Schaltflächen mindestens 44 × 44 px, die
+Dialogleiste nie über der Bedienung, keine Überschneidung im HUD, und die
+Zieldaten erst nach dem Abschluss im Dokument. Die Bildschirmfotos aller
+Zustände wurden zusätzlich angesehen; dabei gefundene Fehler (verdeckte
+Fangkarte, zu kleine Schaltflächen im Querformat, HUD-Überschneidung auf
+360 px) sind behoben und werden jetzt automatisch geprüft.
+
+### Was nicht getestet ist
+
+Ehrlich aufgezählt; diese Punkte braucht der Betatest:
+
+* **Kein Mensch hat das Spiel bisher gespielt.** Spieldauer (Ziel 15–25
+  Minuten) und Schwierigkeit (Ziel 1,5–2,0) sind aus dem Modell abgeleitet,
+  nicht gemessen. Ein Testbot schafft den ganzen Lauf in etwa 5–6 Minuten
+  Spielzeit, ohne zu lesen und ohne zu zögern.
+* **Nur Chromium.** Kein Safari (weder macOS noch iOS), kein Firefox, kein
+  Samsung Internet. Touch wurde über das Chrome-Protokoll nachgestellt, nicht
+  auf einem echten Gerät.
+* **Kein echter Bildschirmleser** (VoiceOver, TalkBack, NVDA). Geprüft sind
+  nur Fokusführung, Beschriftungen und Live-Regionen im Code und per Test.
+* **Ton nur technisch:** Klänge und erzeugte Musik werden ohne Fehler
+  gestartet, gehört hat sie niemand im Test. Echte Musikdateien sind noch
+  nicht hinterlegt.
+* **Keine echten Zieldaten:** hinterlegt ist der Platzhalter.
+* Nicht geprüft: Kerbe und abgerundete Ecken echter Telefone, sehr alte
+  Browser, Bildschirmzoom über 200 %, Systemschriftgrößen.
+
+### Beta-Checkliste für die Betreiber
+
+Vor der Freigabe an Spielende, am besten auf je einem iPhone und einem
+Android-Gerät sowie einem Rechner:
+
+- [ ] Echte Zieldaten mit `werkzeuge/zieldaten.html` verschleiern, in
+      `js/zieldaten.js` eintragen, `node tests/run.js` ausführen.
+- [ ] Einen kompletten Lauf auf dem Telefon spielen, entspannt und ohne
+      Vorwissen; Zeit bis zum Fangbescheid notieren (Ziel 15–25 Min.).
+- [ ] Biss verpassen, Fisch entkommen lassen, absichtlich zu straff ziehen:
+      fühlt es sich nachsichtig an? Wird die Angelhilfe angeboten?
+- [ ] Riesenwels: einen Abschnitt verlieren und wiederholen; mitten im
+      Finale neu laden.
+- [ ] Mitten im Drill neu laden, den Tab wechseln, das Telefon sperren: geht
+      etwas verloren oder doppelt?
+- [ ] Einholen im Modus „Umschalten“ und mit der Leinenbremse spielen.
+- [ ] iOS Safari: Ton startet nach dem ersten Antippen; nichts wird beim
+      Halten markiert oder vergrößert; Kopieren der Zieldaten funktioniert.
+- [ ] Querformat am Telefon: alles erreichbar, nichts verdeckt.
+- [ ] Bildschirmleser kurz anwerfen: Menü, Register und Fangkarte vorlesen
+      lassen.
+- [ ] Musikdateien in `assets/music/` legen (oder bewusst bei der erzeugten
+      Musik bleiben) und Lautstärke gegen die Geräusche prüfen.
+- [ ] Nach dem Abschluss: Fangbescheid erneut ansehen, Weiter angeln,
+      Neues Protokoll; die Zieldaten bleiben sichtbar.
+- [ ] Texte gegenlesen: Ton von R-3MI und V-TGM, keine Hinweise aus anderen
+      Protokollen.
+- [ ] Auf GitHub Pages veröffentlichen (Branch nach Prüfung zusammenführen)
+      und dort einmal von vorn starten.
