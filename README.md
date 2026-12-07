@@ -498,8 +498,25 @@ hier ist automatisch.
 * Zieldaten: Wert verschleiert und zurückzugewinnen, Hin- und Rückweg des
   Betreiberwerkzeugs, kein Klartext in `js/`, `css/` oder `index.html`.
 
-**`tests/e2e.js`:** _Der vollständige Lauf auf dem aktuellen Stand wird
-gerade ausgeführt; die Tabelle folgt im nächsten Commit._
+**`tests/e2e.js`: 14 bestanden, 0 fehlgeschlagen** (Chromium 158, headless,
+Spieltempo im Test fünffach; die Dauer ist Echtzeit des Testlaufs):
+
+| Szenario | Größe | Eingabe | Dauer |
+| --- | --- | --- | --- |
+| Vollständiger Durchlauf bis zum Fangbescheid, mit verpasstem Biss | 390 × 844 | Maus, Halten | 74,6 s |
+| Vollständiger Durchlauf | 360 × 640 | Tastatur, Leertaste halten | 64,0 s |
+| Vollständiger Durchlauf | 1280 × 720 | Maus, Einholen: Umschalten | 74,4 s |
+| Vollständiger Durchlauf, weniger Bewegung | 844 × 390 quer | Touch (CDP) | 65,7 s |
+| Kurzlauf mit allen Overlays | 1920 × 1080 | Maus | 16,7 s |
+| Kurzlauf mit allen Overlays | 820 × 1180 Tablet | Touch | 13,5 s |
+| Kurzlauf mit allen Overlays | 640 × 360 quer | Maus | 9,5 s |
+| Neuladen mitten im Drill: nichts doppelt, nichts verloren | 390 × 844 | Maus | 12,1 s |
+| Menü im Drill friert alles ein; Fokus kehrt zurück; verborgener Tab hält an | 1280 × 720 | Maus und Tastatur | 4,4 s |
+| Finale: Neuladen im Riesenwels setzt am Abschnitt fort | 390 × 844 | Maus | 73,5 s |
+| Finale: Festhalten bei den Wellen kostet nur den Abschnitt, Hilfe wird angenommen | 1280 × 720 | Maus | 79,0 s |
+| Nach dem Abschluss: Hauptmenü, Fangbescheid erneut, Neues Protokoll behält Zieldaten | 390 × 844 | Maus | 72,8 s |
+| Speicher beschädigt oder nicht verfügbar: klarer Hinweis, Spiel läuft | 390 × 844 | Maus | 8,3 s |
+| Tastatur: Fokus, Esc, Kurztasten, Dialoge schließen sauber | 1280 × 720 | Tastatur | 2,3 s |
 
 In jedem Zustand jedes Szenarios wird außerdem geprüft: keine
 Konsolenfehler (außer den erwarteten 404 der leeren Musikplätze), kein
