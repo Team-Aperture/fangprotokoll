@@ -75,7 +75,7 @@
   .reveal-stats { margin: 6px 0; }
   .reveal-name { font-size: 22px; }
   .title-card { gap: 4px; }
-  .title-emblem svg { width: 56px; height: 56px; }
+  .title-logo { width: min(100%, calc(32vh * 3.15)); }
   .title-actions { margin-top: 6px; display: grid; grid-template-columns: 1fr 1fr; width: min(560px, 100%); }
 }
 

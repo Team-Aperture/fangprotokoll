@@ -42,7 +42,8 @@ und die ist, wie sich herausstellt, ein Fisch. Ein sehr großer.
    Stunde in die Dämmerung; die Lampe auf der Plattform geht an.
 5. **10.000 Fangpunkte.** Die Anlage meldet einen abnormen Messwert in der
    Beckenmitte (Größe: ja). R-3MI hält den Teich für kaputt. V-TGM nicht.
-   Der Schatten bleibt sichtbar, bis der Wurf in die Mitte erfolgt.
+   Der große Schatten bleibt im Wasser, bis der Wels gefangen ist: erst kreist
+   er in der Beckenmitte, im Drill hängt er am Ende der Schnur und kommt näher.
 6. **Der Riesenwels.** Drei Abschnitte mit denselben Knöpfen (siehe unten).
 7. **Ende.** Die beiden sitzen am Wasser, mit Tee und Kaffee. Danach der
    **Fangbescheid** mit den **Zieldaten**.
@@ -417,6 +418,7 @@ js/ui.js               HTML-Oberfläche und Fokus
 js/game.js             der Ablauf
 js/app.js              Start
 werkzeuge/zieldaten.html  Betreiberwerkzeug
+assets/logo.png        Logo der Betreiber (Titel; freigestellt, 1200 px)
 assets/music/          Musikplätze (leer = erzeugte Musik)
 tests/run.js           Logik- und Inhaltstests (Node)
 tests/e2e.js           Browsertests (Playwright/Chromium)

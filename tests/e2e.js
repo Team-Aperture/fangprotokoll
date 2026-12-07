@@ -181,8 +181,9 @@ async function play(page, input, o) {
     s = await snap(page);
     if (o.stop && o.stop(s)) { await d.up(); s.missed = missed; return s; }
     const key = s.overlay || s.ui;
-    if (!seen[key]) {
-      seen[key] = true;
+    const seenKey = key + (s.fishing && s.fishing.boss ? ':boss' : '');
+    if (!seen[seenKey]) {
+      seen[seenKey] = true;
       if (o.onFirst) await o.onFirst(key, s);
       await layoutChecks(page, o.name + ' @' + key);
     }
@@ -284,12 +285,13 @@ async function fullRun(browser, base, name, view, input, extra) {
   const s = await play(page, input, {
     name, toggle: extra.toggle, missFirst: extra.missFirst,
     onFirst: async (k, s) => {
-      const tag = k === 'reeling' && s.fishing && s.fishing.boss ? 'boss' : k;
+      const tag = s.fishing && s.fishing.boss ? (k === 'reeling' ? 'boss' : 'boss-' + k) : k;
       if (!shots[tag]) { shots[tag] = 1; await shot(page, name + '-' + tag); }
     },
     onReel: async (s) => {
       const f = s.fishing;
       if (f && f.warned && !shots.warn) { shots.warn = 1; await shot(page, name + '-warn'); }
+      if (f && f.boss && f.phase === 1 && f.P > 0.5 && !shots.boss1) { shots.boss1 = 1; await shot(page, name + '-boss1'); }
       if (f && f.boss && f.phase === 3 && f.P > 0.5 && !shots.boss3) { shots.boss3 = 1; await shot(page, name + '-boss3'); }
     },
   });

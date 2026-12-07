@@ -440,14 +440,37 @@ const FPScene = (() => {
     reedCluster(W * 0.03, L.horizon + L.band * 0.22, 14, h * 0.8, P, 37);
   }
 
-  function drawBossShadow(P, a) {
+  /* The Riesenwels as a shadow under the surface: drifting round the
+     middle of the basin while it waits (pos omitted), or at the end of
+     the line while it is reeled in. Drawn flat on the water, larger the
+     nearer it comes, thrashing during a surge. */
+  function drawBossShadow(P, a, pos) {
     const b = L.boss;
-    const rx = L.band * 0.28, ry = rx * 0.25;
-    const x = b.x + Math.sin(time * 0.35) * L.band * 0.08, y = b.y + Math.cos(time * 0.3) * ry * 0.5;
+    const persp = (y) => 0.35 + (y - L.horizon) / Math.max(1, L.band) * 0.6;
+    let x, y, rx;
+    if (pos) {
+      x = pos.x; y = pos.y + Math.max(4, L.band * 0.02);
+      rx = Math.min(W * 0.32, L.band * 0.28 * persp(y) / persp(b.y));
+    } else {
+      x = b.x + Math.sin(time * 0.35) * L.band * 0.08; y = b.y + Math.cos(time * 0.3) * L.band * 0.035;
+      rx = L.band * 0.28;
+    }
+    const ry = rx * 0.25;
+    const thrash = pos && pos.surging && !reduced ? Math.sin(time * 16) * 0.12 : 0;
+    const dir = pos ? (pos.tail || -1) : -1;           // which side the tail is on
+    const sway = reduced ? 0 : Math.sin(time * (pos ? 2.4 : 1.1)) * 0.06 + thrash;
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(sway);
     ctx.fillStyle = `rgba(4,10,12,${0.32 * a})`;
-    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(x - rx * 0.9, y); ctx.lineTo(x - rx * 1.35, y - ry * 0.9); ctx.lineTo(x - rx * 1.35, y + ry * 0.9); ctx.fill();
-    if (!reduced && rnd() < 0.02 * a) ripple(x + (rnd() - 0.5) * rx, y, 0.9);
+    ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    const tw = reduced ? 0 : Math.sin(time * (pos ? 7 : 2)) * ry * 0.35;
+    ctx.beginPath(); ctx.moveTo(dir * rx * 0.9, 0); ctx.lineTo(dir * rx * 1.35, -ry * 0.9 + tw); ctx.lineTo(dir * rx * 1.35, ry * 0.9 + tw); ctx.fill();
+    // whiskers on the far side from the tail
+    ctx.strokeStyle = `rgba(4,10,12,${0.26 * a})`; ctx.lineWidth = Math.max(1.5, ry * 0.12);
+    ctx.beginPath(); ctx.moveTo(-dir * rx * 0.92, -ry * 0.2); ctx.quadraticCurveTo(-dir * rx * 1.15, -ry * 0.6, -dir * rx * 1.25, -ry * 0.1 + tw * 0.5);
+    ctx.moveTo(-dir * rx * 0.92, ry * 0.2); ctx.quadraticCurveTo(-dir * rx * 1.12, ry * 0.7, -dir * rx * 1.22, ry * 0.4 - tw * 0.5); ctx.stroke();
+    ctx.restore();
+    if (!reduced && rnd() < (pos ? 0.05 : 0.02) * a) ripple(x + (rnd() - 0.5) * rx, y, pos ? 1.1 : 0.9);
   }
 
   function drawRipples(dt) {
@@ -670,14 +693,17 @@ const FPScene = (() => {
     const vt = L.vt;
     const vs = s;
     const vcy = -72 + V.sit * 38;
-    let vHandF = [26, vcy + 40], vHandB = [-28, vcy + 40];
-    if (V.cup > 0.5) { vHandF = [28, vcy + (V.sip ? -2 : 14)]; }
-    if (V.net > 0.5) { vHandF = [34, vcy - 4]; vHandB = [24, vcy + 18]; }
-    if (V.cheer > 0.5) { vHandF = [30, vcy - 46]; vHandB = [-28, vcy - 44]; }
+    // F is the near arm (from the side joint at her back, drawn in front),
+    // B the far arm (shoulder towards her front, drawn behind the body)
+    let vHandF = [-16, vcy + 42], vHandB = [24, vcy + 40];
+    if (V.cup > 0.5) { vHandF = V.sip ? [20, vcy + 10] : [4, vcy + 16]; }
+    if (V.net > 0.5) { vHandF = [16, vcy + 8]; vHandB = [38, vcy + 18]; }
+    if (V.cheer > 0.5) { vHandF = [-30, vcy - 44]; vHandB = [30, vcy - 46]; }
     if (V.rodHelp > 0.5) {
-      // grab the rod above R-3MI's hands
+      // the far hand grabs the rod above R-3MI's hands, the near one follows
       const gx = grip.x + dir.x * L.rH * 0.22, gy = grip.y + dir.y * L.rH * 0.22;
-      vHandF = [(gx - vt.x) / vs * vt.face, (gy - vt.y) / vs];
+      vHandB = [(gx - vt.x) / vs * vt.face, (gy - vt.y) / vs];
+      vHandF = [20, vcy + 2];
     }
 
     // draw order: whoever is further left first (they never overlap much)
@@ -790,7 +816,7 @@ const FPScene = (() => {
       const y = target.y + (reduced ? 0 : Math.sin(time * 2.2) * 1.4) + dip;
       bobberPos = { x: target.x, y };
       // a shadow approaching underneath during the wait
-      if (ph === 'waiting' && v.waitT > 0.35) {
+      if (ph === 'waiting' && v.waitT > 0.35 && !v.boss) {
         const k = clamp((v.waitT - 0.35) / 0.65, 0, 1);
         drawFishShadow(lerp(target.x - L.rH * 0.5, target.x - 6, k), target.y + 10, entry, 0, false);
       }
@@ -810,7 +836,8 @@ const FPScene = (() => {
       const y = lerp(start.y, dest.y, k) + (v.surging ? 4 : 0);
       const ang = Math.atan2(start.y - dest.y, start.x - dest.x);
       fishPos = { x, y };
-      drawFishShadow(x, y + 6, v.boss ? null : entry, ang, v.boss);
+      if (v.boss) drawBossShadow(P, 0.95, { x, y, surging: v.surging, tail: start.x < dest.x ? -1 : 1 });
+      else drawFishShadow(x, y + 6, entry, ang, false);
       if (v.surging && !reduced && rnd() < dt * 8) splash(x + (rnd() - 0.5) * 20, y, v.boss ? 1.4 : 0.7);
       if (!reduced && rnd() < dt * 1.2) ripple(x, y, 0.3);
       if (v.boss && v.bossPhase === 3 && v.P > 0.4) {

@@ -185,10 +185,12 @@ const FPRobots = (() => {
       ctx.fillStyle = col; roundRect(ctx, fx - 10, fy - 5, 22, 10, 4); ctx.fill();
     });
 
-    // back arm (behind body)
-    const sB = [-24, cy + 8], sF = [22, cy + 8];
-    const hb = p.handB || [-28, cy + 40], hf = p.handF || [28, cy + 40];
-    const aB = ik(sB[0], sB[1], hb[0], hb[1], 22, 22, -1);
+    // far arm (behind the body): its shoulder sits towards the front of
+    // the sphere; the near arm hangs from the red side joint at the back,
+    // as a sphere seen three-quarter from the side would show them
+    const sB = [20, cy + 8], sF = [-22, cy + 4];
+    const hb = p.handB || [24, cy + 40], hf = p.handF || [-16, cy + 42];
+    const aB = ik(sB[0], sB[1], hb[0], hb[1], 22, 22, 1);
     limb(ctx, [sB[0], sB[1], aB.ex, aB.ey, aB.hx, aB.hy], 8, '#15181a');
     dot(ctx, aB.hx, aB.hy, 6, '#15181a');
 
@@ -211,8 +213,6 @@ const FPRobots = (() => {
     ctx.strokeStyle = 'rgba(40,36,30,.32)'; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.arc(0, cy, r, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-r + 4, cy + 6); ctx.quadraticCurveTo(0, cy + 14, r - 4, cy + 6); ctx.stroke();
-    // side joint
-    dot(ctx, -22, cy + 4, 7, '#2b3035'); dot(ctx, -22, cy + 4, 3, RED);
     // top slit light
     ctx.save(); ctx.shadowColor = RED; ctx.shadowBlur = 6; ctx.fillStyle = RED; roundRect(ctx, -2, cy - 31, 12, 4, 2); ctx.fill(); ctx.restore();
     // eye socket + eye
@@ -222,7 +222,7 @@ const FPRobots = (() => {
     dot(ctx, ex0, ey0, 12, '#140808');
     glowEye(ctx, ex0 + (p.eyeX || 0) * 3, ey0 + (p.eyeY || 0) * 3, 7 * (p.eyeScale || 1), RED, p.blink ? 0.12 : (p.squint ? 0.55 : 1), 14 * (p.glow || 1));
 
-    // front arm
+    // near arm, from the side joint
     const aF = ik(sF[0], sF[1], hf[0], hf[1], 22, 22, 1);
     limb(ctx, [sF[0], sF[1], aF.ex, aF.ey, aF.hx, aF.hy], 8.5, LIMB);
     dot(ctx, sF[0], sF[1], 7, JOINT); dot(ctx, sF[0], sF[1], 2.8, RED);

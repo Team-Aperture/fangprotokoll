@@ -903,9 +903,13 @@ const FPGame = (() => {
     if (releaseT >= 0) phase = 'release';
     const boss = f ? f.boss : bossMode();
     const L = SC.anchors();
+    // the big shadow stays in the water from the announcement until the
+    // Riesenwels is hooked; while it is reeled in, the scene draws it at
+    // the end of the line instead
+    const hooked = !!(f && f.boss && !/^(casting|waiting|bite|missed|retrieved)$/.test(f.state));
     let shadow = 0;
-    if (!f && r.boss.ready && !r.boss.done) shadow = 0.85;
-    shadow = Math.max(shadow, shadowFlash);
+    if (r.boss.ready && !r.boss.done && !hooked) shadow = 0.85;
+    if (!hooked) shadow = Math.max(shadow, shadowFlash);
     return {
       mode: mode === 'title' ? 'menu' : mode === 'ending' ? 'ending' : (ui === 'results' ? 'ending' : 'play'),
       phase,
@@ -923,7 +927,7 @@ const FPGame = (() => {
       celebrate,
       speaking: D.speaker(),
       drinks: !!r.beats.bonus8 || r.completed,
-      bossShadow: (f && f.boss) ? 0 : shadow,
+      bossShadow: shadow,
     };
   }
 
