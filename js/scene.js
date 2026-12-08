@@ -258,6 +258,7 @@ const FPScene = (() => {
     drawClouds(P, dt);
     drawChimneyLight();
     drawWater(P);
+    drawFacilityReflections();
     drawAmbientFish(P, dt);
     drawPipe(P);
     drawReeds(P, false);
@@ -289,7 +290,7 @@ const FPScene = (() => {
     const u = Math.max(0.6, Math.min(W, 1400) / 1000) * clamp(L.horizon / 260, 0.55, 1.2);
     const hx = W * lerp(0.18, 0.42, L.t);
     const x = hx + 160 * u, y = L.horizon - 120 * u;
-    const on = (time % 2) < 1;
+    const on = reduced || (time % 2) < 1;      // no blinking with reduced motion
     if (on) { ctx.fillStyle = 'rgba(255,70,50,.9)'; ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = 'rgba(255,70,50,.25)'; ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill(); }
     // cooling tower vapour
     const tx = W * lerp(0.80, 0.78, L.t), ty = L.horizon - 92 * u;
@@ -368,6 +369,39 @@ const FPScene = (() => {
       const r = 9 * s * (0.6 + (y - hz) / L.band);
       ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.35, 0, 0.3, Math.PI * 2); ctx.lineTo(x, y); ctx.fill();
     });
+  }
+
+  /* As the protocol fills, the light goes from afternoon to dusk and
+     the Anlage switches its lights on: the lit hall windows and the
+     beacon lay soft streaks on the water. Static with reduced motion. */
+  function drawFacilityReflections() {
+    const lit = smooth(0.45, 0.75, light);
+    if (lit < 0.02) return;
+    const hz = L.horizon;
+    const u = Math.max(0.6, Math.min(W, 1400) / 1000) * clamp(hz / 260, 0.55, 1.2);
+    const hx = W * lerp(0.18, 0.42, L.t);
+    const room = Math.min(L.band * 0.45, 70 * u);
+    const wob = (i, f) => reduced ? 0 : Math.sin(time * f + i * 1.7);
+    // hall windows: a band of amber dashes under the halls
+    for (let i = 0; i < 8; i++) {
+      const y = hz + 4 + i * room / 8;
+      const a = 0.26 * lit * (1 - i / 8);
+      ctx.fillStyle = `rgba(255,196,110,${a.toFixed(3)})`;
+      for (let k = 0; k < 3; k++) {
+        const x = hx + (12 + k * 38) * u + wob(i + k, 1.4) * 3;
+        const w = (18 + (i % 3) * 5) * u * (1 + wob(i * 2 + k, 0.9) * 0.15);
+        ctx.fillRect(x, y, w, 1.6);
+      }
+      ctx.fillRect(hx + 138 * u + wob(i, 1.2) * 2, y, 36 * u, 1.6);
+    }
+    // the beacon on the chimney: a thin red streak
+    const bx = hx + 160 * u;
+    const on = reduced ? 1 : ((time % 2) < 1 ? 1 : 0.35);
+    for (let i = 0; i < 10; i++) {
+      const y = hz + 3 + i * room / 7;
+      ctx.fillStyle = `rgba(255,80,60,${(0.3 * lit * on * (1 - i / 10)).toFixed(3)})`;
+      ctx.fillRect(bx - 3 + wob(i, 1.8) * 2, y, 6, 1.4);
+    }
   }
 
   function drawAmbientFish(P, dt) {
@@ -554,7 +588,8 @@ const FPScene = (() => {
     ctx.fillRect(lp.x - 3, y - lh, 26 * L.s * 2, 5);
     const bx = lp.x + 22 * L.s * 2, by = y - lh + 8;
     ctx.fillStyle = '#20262a'; ctx.beginPath(); ctx.moveTo(bx - 10, by - 3); ctx.lineTo(bx + 10, by - 3); ctx.lineTo(bx + 6, by + 6); ctx.lineTo(bx - 6, by + 6); ctx.fill();
-    const on = smooth(0.5, 0.65, light) * (0.92 + Math.sin(time * 13) * 0.03 + (rnd() < 0.01 ? -0.3 : 0));
+    const lampLit = smooth(0.5, 0.65, light);
+    const on = reduced ? lampLit : lampLit * (0.92 + Math.sin(time * 13) * 0.03 + (rnd() < 0.01 ? -0.3 : 0));
     ctx.fillStyle = on > 0.05 ? `rgba(255,214,140,${0.6 + 0.4 * on})` : '#6a6a5a';
     ctx.beginPath(); ctx.arc(bx, by + 6, 4, 0, Math.PI * 2); ctx.fill();
     if (on > 0.05) {
@@ -571,19 +606,56 @@ const FPScene = (() => {
 
     // crate (Fundkiste), thermos, tackle box near V-TGM
     const c = L.crate, cs = L.rH * 0.26;
-    const cx = clamp(c.x, 4, W - cs * 1.0);
+    const cx = clamp(c.x, 4, W - cs * 1.3 - 4);
+    drawCrateItems(cx, y - cs, cs * 1.3, cs, v.crate || []);
     ctx.fillStyle = mix('#8a6a40', P.shore, 0.3); ctx.fillRect(cx, y - cs, cs * 1.3, cs);
     ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1.5; ctx.strokeRect(cx, y - cs, cs * 1.3, cs);
     ctx.beginPath(); ctx.moveTo(cx, y - cs * 0.5); ctx.lineTo(cx + cs * 1.3, y - cs * 0.5); ctx.stroke();
     ctx.fillStyle = 'rgba(240,230,200,.8)'; ctx.font = `${Math.max(7, cs * 0.17)}px monospace`; ctx.textBaseline = 'middle';
     ctx.fillText('FUNDKISTE', cx + cs * 0.08, y - cs * 0.75, cs * 1.14);
     L.crateTop = { x: cx + cs * 0.65, y: y - cs };
+    drawCrateRim(cx, y - cs, cs * 1.3, cs, v.crate || []);
     // thermos
     if (v.drinks) {
       const tx = clamp(L.vt.x + (L.vt.face > 0 ? -1 : 1) * L.rH * 0.34, 10, W - 20), th = L.rH * 0.16;
       ctx.fillStyle = '#2a4a58'; ctx.fillRect(tx - th * 0.18, y - th, th * 0.36, th);
       ctx.fillStyle = '#c0322c'; ctx.fillRect(tx - th * 0.2, y - th - th * 0.18, th * 0.4, th * 0.18);
     }
+  }
+
+  /* The Fundkiste fills up: one of each recovered find sticks out of
+     it, in the order found. A new arrival hops in; what was already
+     there on load (or after a reload) simply is there. Fish never. */
+  const crateSince = {};
+  let crateReady = false;
+  function crateSlots(x0, top, w, h, ids) {
+    const n = ids.length, iw = Math.min(w * 0.62, h * 1.25);
+    return ids.map((id, i) => {
+      const slot = n === 1 ? 0.5 : i / (n - 1);
+      return { id, x: x0 + w * (0.22 + slot * 0.56), y: top + iw * 0.02 - (i % 2) * h * 0.1, w: iw, rot: ((i * 37) % 7 - 3) * 0.08 };
+    });
+  }
+  function drawCrateItems(x0, top, w, h, ids) {
+    if (!crateReady) { ids.forEach(id => { crateSince[id] = -1; }); crateReady = true; }
+    Object.keys(crateSince).forEach(id => { if (!ids.includes(id)) delete crateSince[id]; });   // a new protocol empties it
+    crateSlots(x0, top, w, h, ids).forEach(s => {
+      if (crateSince[s.id] === undefined) crateSince[s.id] = time;
+      const img = image(s.id);
+      if (!img || !img.complete) return;
+      const t0 = crateSince[s.id];
+      const k = t0 < 0 || reduced ? 1 : clamp((time - t0) / 0.55, 0, 1);
+      const hop = (1 - ease(k)) * h * 0.6 + Math.sin(k * Math.PI) * h * 0.12;
+      ctx.save();
+      ctx.translate(s.x, s.y - hop);
+      ctx.rotate(s.rot * k);
+      ctx.drawImage(img, -s.w / 2, -s.w * 0.3, s.w, s.w * 0.6);
+      ctx.restore();
+    });
+  }
+  function drawCrateRim(x0, top, w, h, ids) {
+    if (!ids.length) return;
+    ctx.fillStyle = 'rgba(0,0,0,.22)';
+    ctx.fillRect(x0 + 2, top, w - 4, 2);
   }
 
   function drawFront(P, v, dt) {

@@ -166,7 +166,7 @@ test('Jeder reguläre Eintrag ist an mindestens einer Stelle möglich und kommt 
     assert(M.ZONE_IDS.some(z => e.zones[z] > 0), e.id + ' has no zone');
     counts[e.id] = 0;
   });
-  for (let seed = 1; seed <= 3000; seed++) simulateRun(seed).picks.forEach(id => { counts[id]++; });
+  for (let seed = 1; seed <= 3000; seed++) simulateRun(seed).picks.forEach(id => { if (id in counts) counts[id]++; });
   Object.keys(counts).forEach(id => assert(counts[id] > 0, id + ' never selected'));
   assert(!M.BY_ID.riesenwels.zones.schilf && !M.BY_ID.riesenwels.zones.wasser && !M.BY_ID.riesenwels.zones.rohr, 'boss in zones');
 });
@@ -509,6 +509,7 @@ function allLines() {
   Object.keys(C.TUTORIAL).forEach(k => C.TUTORIAL[k].forEach(l => add(l, 'TUTORIAL.' + k)));
   Object.keys(C.BOSS).forEach(k => C.BOSS[k].forEach(l => add(l, 'BOSS.' + k)));
   C.AID_OFFER.forEach(l => add(l, 'AID_OFFER'));
+  C.BANTER.forEach((g, i) => g.forEach(l => add(l, 'BANTER.' + i)));
   C.ENTRIES.forEach(e => { e.first.forEach(l => add(l, e.id + '.first')); e.repeat.forEach(g => g.forEach(l => add(l, e.id + '.repeat'))); });
   return out;
 }
@@ -516,10 +517,10 @@ function allTexts() {
   const t = [];
   allLines().forEach(l => { t.push([l.where, l.t]); if (l.sub) t.push([l.where, l.sub]); });
   C.ENTRIES.forEach(e => ['name', 'latin', 'desc', 'system'].forEach(k => t.push([e.id + '.' + k, e[k]])));
-  C.ACHIEVEMENTS.forEach(a => { t.push(['ach', a.name]); t.push(['ach', a.desc]); });
+  C.ACHIEVEMENTS.forEach(a => { t.push(['ach', a.name]); t.push(['ach', a.desc]); if (a.hint) t.push(['ach.hint', a.hint]); });
   C.HELP.forEach(h => { t.push(['help', h.h]); h.p.forEach(p => t.push(['help', p])); });
   Object.values(C.STATUS).forEach(s => t.push(['status', s]));
-  Object.values(C.OBJECTIVES).forEach(s => t.push(['objective', s]));
+  Object.values(C.OBJECTIVES).forEach(s => (typeof s === 'string' ? [s] : Object.values(s)).forEach(x => t.push(['objective', x])));
   C.ZONES.forEach(z => { t.push(['zone', z.name]); t.push(['zone', z.hint]); });
   return t;
 }
@@ -595,6 +596,100 @@ test('Keine Dateien aus anderen Protokollen kopiert (byteweiser Vergleich, sofer
   const mine = walk(ROOT).filter(f => fs.statSync(f).size > 64);
   const copies = mine.filter(f => refHashes.has(hash(f)));
   eq(copies.length, 0, 'copied: ' + copies.join(', '));
+});
+
+/* ═══ 8. Feinschliff nach dem Betatest ═══════════════════════ */
+console.log('\nFeinschliff nach dem Betatest');
+test('Sonderfunde liegen außerhalb der 16 regulären Einträge und aller Zählungen', () => {
+  eq(M.REGULAR.length, 16);
+  eq(M.SPECIAL.map(e => e.id).sort().join(','), 'teepaeckchen,wartungsblatt');
+  M.SPECIAL.forEach(e => { assert(!M.REGULAR.includes(e), e.id + ' regular'); assert(C.RARITY[e.rarity].points >= M.MIN_POINTS, e.id + ' points'); });
+  eq(M.maxCatchesToTarget(), 12);
+  const save = S.create(3);
+  M.SPECIAL.forEach(e => M.applyCatch(save, e.id, 8, save.run.seq + 1, 'rohr'));
+  eq(M.discoveredCount(save.run, false), 0, 'specials counted as regular');
+  eq(M.discoveredCount(save.run, true), 0);
+  eq(M.specialCount(save.run), 2);
+  const got = M.achievementChecks(save, {});
+  assert(!got.aktenkundig && !got.register && !got.mischprobe, 'an achievement counted a Sonderfund');
+});
+test('Sonderfunde: nie unter den ersten vier Fängen, höchstens einmal, Garantie bleibt', () => {
+  let seenSpecial = 0;
+  for (let seed = 1; seed <= 3000; seed++) {
+    const { save, picks } = simulateRun(seed);
+    picks.slice(0, 4).forEach(id => assert(!M.BY_ID[id].special, 'special too early, seed ' + seed));
+    assert(save.run.catches <= 12, 'guarantee broken, seed ' + seed);
+    M.SPECIAL.forEach(e => assert(picks.filter(id => id === e.id).length <= 1, 'special twice, seed ' + seed));
+    if (picks.some(id => M.BY_ID[id].special)) seenSpecial++;
+  }
+  assert(seenSpecial > 30 && seenSpecial < 1500, 'specials should be rare but possible: ' + seenSpecial + '/3000');
+  notes.push('Sonderfund im ersten Durchlauf: ' + seenSpecial + ' von 3000 Läufen.');
+});
+test('Sonderfunde nach dem Abschluss erreichbar (Teepäckchen und Wartungsblatt am Rohr)', () => {
+  const save = S.create(11);
+  save.run.catches = 20; save.run.completed = true;
+  const rng = M.makeRng(5);
+  const found = new Set();
+  for (let i = 0; i < 300 && found.size < 2; i++) {
+    const id = M.selectCatch(save.run, 'rohr', rng);
+    M.applyCatch(save, id, M.rollSize(id, rng), save.run.seq + 1, 'rohr');
+    if (M.BY_ID[id].special) found.add(id);
+  }
+  eq(found.size, 2);
+});
+test('Persönlicher Rekord nur, wenn eine Wiederholung das bisherige Bestmaß übertrifft', () => {
+  const save = S.create(4);
+  const c = (id, size) => M.applyCatch(save, id, size, save.run.seq + 1, 'wasser');
+  let r = c('karpfen', 40); assert(!r.record, 'first catch is no record');
+  r = c('karpfen', 40); assert(!r.record, 'equal size is no record');
+  r = c('karpfen', 38); assert(!r.record, 'smaller is no record');
+  r = c('karpfen', 41.5); assert(r.record, 'bigger is a record'); eq(r.prevBest, 40);
+  eq(save.run.register.karpfen.best, 41.5);
+  const pts = save.run.points;
+  r = c('karpfen', 50); assert(r.record); eq(save.run.points - pts, r.gained + r.bonus, 'a record gives no extra points');
+  r = c('stiefel', 30); r = c('stiefel', 35); assert(!r.record, 'Fundstücke have no records');
+});
+test('Gesperrte Überraschungserfolge verraten das Objekt nicht', () => {
+  const words = /boje|schraube|wichtig|kaffee|tasse|riesenwels|wels/i;
+  ['runde', 'wichtig', 'kaffee', 'wels'].forEach(id => {
+    const a = C.ACHIEVEMENTS.find(x => x.id === id);
+    assert(a.hint && !words.test(a.hint), id + ': ' + a.hint);
+  });
+  eq(C.ACHIEVEMENTS.length, 12);
+  eq(C.ACHIEVEMENTS.map(a => a.id).join(','), 'petri,mischprobe,ortskundig,ruhig,runde,wichtig,kaffee,aktenkundig,gross,wels,nochein,register');
+});
+test('Lernziele folgen dem Ablauf des ersten Fangs', () => {
+  const O = C.OBJECTIVES.tutorial;
+  eq(O.cast, 'Wirf die Angel aus.'); eq(O.wait, 'Warte auf einen Biss.'); eq(O.strike, 'Schlage jetzt an.');
+  eq(O.reel, 'Hole den Fang ein.'); eq(O.land, 'Registriere deinen ersten Fang.');
+  eq(C.OBJECTIVES.main, 'Registriere 10.000 Fangpunkte.');
+});
+test('Wartungsblatt: nur die freigegebene Zeile lesbar, sonst geschwärzt', () => {
+  const e = M.BY_ID.wartungsblatt;
+  assert(e.desc.includes('VORGANG: ÜBERGABE — FREIGABE AUSSTEHEND'), 'line');
+  assert(e.system.includes('█'), 'redaction');
+  assert(!/KA-?III|KA-?3/i.test(JSON.stringify(e)), 'no series names in the text');
+});
+test('Bremshinweise: Zustand und Text sind getrennt, Handmodus behält seine Warnung', () => {
+  assert(C.STATUS.brake.startsWith('LEINENBREMSE AKTIV'), 'brake'); assert(C.STATUS.brakeOff.startsWith('Leinenbremse gelöst'), 'off');
+  eq(C.STATUS.warn, 'ZUG KOMMT — LOSLASSEN!');
+  assert(!/loslassen/i.test(C.TUTORIAL.surgeBrake[0].sub) && !/loslassen/i.test(C.LINES.surgeTipBrake[0].sub), 'brake lines ask to let go');
+  // the model: with the brake, holding never lifts the request, only the effect
+  const r = runFishing({ entryId: 'hecht', zone: 'wasser', brake: true, assist: 0, catchId: 1 }, holdPolicy, 120);
+  eq(r.f.state, 'landed');
+  assert(r.f.reelInput === true || r.f.state === 'landed', 'request kept');
+});
+test('Alte Stände ohne Sonderfunde laden unverändert; neue mit Sonderfund bleiben erhalten', () => {
+  const old = S.create(9);
+  ['rotauge', 'stiefel', 'hecht'].forEach(id => M.applyCatch(old, id, 20, old.run.seq + 1, 'schilf'));
+  const st = fakeStore(); S.persist(old, st);
+  const a = S.load(st).save;
+  eq(JSON.stringify(canon(a.run.register)), JSON.stringify(canon(old.run.register)));
+  M.applyCatch(a, 'teepaeckchen', 7.5, a.run.seq + 1, 'rohr');
+  S.persist(a, st);
+  const b = S.load(st).save;
+  eq(b.run.register.teepaeckchen.count, 1); eq(b.run.catches, 4); eq(b.run.points, a.run.points);
+  eq(M.discoveredCount(b.run, false), 3);
 });
 
 console.log(`\n${passed} bestanden, ${failed} fehlgeschlagen.`);

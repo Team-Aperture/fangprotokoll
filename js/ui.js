@@ -36,7 +36,7 @@ const FPUI = (() => {
      'liveRegion', 'liveAlert', 'title', 'titleActions', 'storageNote', 'menuList', 'registerLead', 'registerTabs',
      'registerGrid', 'registerDetail', 'helpBody', 'settingsList', 'achList', 'confirmTitle', 'confirmText',
      'confirmNo', 'confirmYes', 'aidText', 'aidNo', 'aidYes', 'revealCard', 'revealNew', 'revealCat', 'revealRarity',
-     'revealArt', 'revealName', 'revealLatin', 'revealSize', 'revealPoints', 'revealCount', 'revealBonus',
+     'revealArt', 'revealName', 'revealLatin', 'revealSize', 'revealPoints', 'revealCount', 'revealBonus', 'revealRecord',
      'revealSystem', 'revealDesc', 'revealBtn', 'resTable', 'resNote', 'zieldatenBox', 'zdValue', 'zdHint',
      'resContinue', 'resCopy', 'resMenu', 'pausedResume'].forEach(id => { el[id] = $(id); });
 
@@ -186,6 +186,16 @@ const FPUI = (() => {
     el.btnPrimary.disabled = kind === 'none';
   }
   function held(on) { el.btnPrimary.classList.toggle('held', !!on); }
+  /* The automatic brake is giving line: shown on the button, without
+     changing what the button says the player asked for. */
+  let brakingNow = false;
+  function braking(on) {
+    on = !!on;
+    if (on === brakingNow) return false;
+    brakingNow = on;
+    el.btnPrimary.classList.toggle('braking', on);
+    return true;
+  }
   function secondary(label) {
     if (!label) { el.btnSecondary.classList.add('hidden'); return; }
     el.btnSecondary.classList.remove('hidden');
@@ -275,7 +285,14 @@ const FPUI = (() => {
     warnState = state;
     el.warn.hidden = !state;
     el.warn.classList.toggle('active', state === 'surge');
-    el.warnText.textContent = state === 'surge' ? 'ER ZIEHT — SCHNUR GEBEN!' : 'ZUG KOMMT — LOSLASSEN!';
+    el.warn.classList.toggle('brake', state === 'brake');
+    // the manual warning is an alert; the brake banner is visual only,
+    // the polite status line carries its message (no double reading)
+    if (state === 'brake') { el.warn.removeAttribute('role'); el.warn.setAttribute('aria-hidden', 'true'); }
+    else { el.warn.setAttribute('role', 'alert'); el.warn.removeAttribute('aria-hidden'); }
+    el.warnText.textContent = state === 'surge' ? 'ER ZIEHT — SCHNUR GEBEN!'
+      : state === 'brake' ? 'LEINENBREMSE AKTIV — Schnur wird automatisch gegeben'
+      : 'ZUG KOMMT — LOSLASSEN!';
   }
 
   /* The cue bubble near the float or the fish, kept inside the water area. */
@@ -285,6 +302,7 @@ const FPUI = (() => {
     el.cue.classList.add('on');
     el.cue.classList.toggle('warn', kind === 'warn');
     el.cue.classList.toggle('surge', kind === 'surge');
+    el.cue.classList.toggle('brake', kind === 'brake');
     const w = el.cue.offsetWidth || 120, h = el.cue.offsetHeight || 44;
     const minY = (bounds && bounds.top || 0) + 6, maxY = (bounds && bounds.bottom || window.innerHeight) - h - 6;
     const cx = Math.max(6, Math.min(window.innerWidth - w - 6, x - w / 2));
@@ -320,8 +338,9 @@ const FPUI = (() => {
   const TABS = [
     { id: 'alle', label: 'ALLE', test: () => true },
     { id: 'fisch', label: 'FISCHE', test: e => e.cat === 'fisch' },
-    { id: 'fund', label: 'FUNDSTÜCKE', test: e => e.cat === 'fund' },
+    { id: 'fund', label: 'FUNDSTÜCKE', test: e => e.cat === 'fund' && !e.special },
     { id: 'anomalie', label: 'ANOMALIE', test: e => e.cat === 'anomalie' },
+    { id: 'sonder', label: 'SONDERFUNDE', test: e => !!e.special, only: run => M.specialCount(run) > 0 },
   ];
   function zoneHint(e) {
     if (e.cat === 'anomalie') return 'Beckenmitte';
@@ -334,11 +353,14 @@ const FPUI = (() => {
     lastSave = save;
     const run = save.run;
     const n = M.discoveredCount(run, false), total = M.REGULAR.length;
-    const boss = M.seen(run, M.BOSS_ID);
-    el.registerLead.textContent = 'Registriert: ' + n + ' von ' + total + ' Einträgen' + (boss ? ' + Anomalie.' : '.') +
+    const boss = M.seen(run, M.BOSS_ID), extra = M.specialCount(run);
+    el.registerLead.textContent = 'Registriert: ' + n + ' / ' + total + ' reguläre Einträge · Anomalie ' + (boss ? 'registriert' : 'separat') +
+      (extra ? ' · ' + extra + (extra === 1 ? ' Sonderfund (optional)' : ' Sonderfunde (optional)') : '') + '.' +
       (n < total ? ' Unbekannte Einträge zeigen, wo sie meist zu finden sind.' : ' Lückenlos.');
     el.registerTabs.innerHTML = '';
-    TABS.forEach(t => {
+    const tabs = TABS.filter(t => !t.only || t.only(run));
+    if (!tabs.some(t => t.id === regFilter)) regFilter = 'alle';
+    tabs.forEach(t => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'tab'; b.setAttribute('role', 'tab');
       b.setAttribute('aria-selected', t.id === regFilter ? 'true' : 'false');
@@ -346,10 +368,11 @@ const FPUI = (() => {
       b.addEventListener('click', () => { regFilter = t.id; regSel = null; renderRegister(save); el.registerTabs.querySelector('[aria-selected="true"]').focus(); });
       el.registerTabs.appendChild(b);
     });
-    const filt = TABS.find(t => t.id === regFilter).test;
+    const filt = tabs.find(t => t.id === regFilter).test;
     el.registerGrid.innerHTML = '';
     el.registerGrid.setAttribute('role', 'list');
-    C.ENTRIES.filter(filt).forEach(e => {
+    // optional Sonderfunde appear only once found: no empty slots to chase
+    C.ENTRIES.filter(filt).filter(e => !e.special || M.seen(run, e.id)).forEach(e => {
       const r = run.register[e.id];
       const known = !!(r && r.count > 0);
       const b = document.createElement('button');
@@ -456,7 +479,7 @@ const FPUI = (() => {
     el.achList.innerHTML = C.ACHIEVEMENTS.map(a => {
       const g = !!got[a.id];
       return '<li class="ach' + (g ? ' got' : '') + '"><span class="ach-mark" aria-hidden="true">' + (g ? '✔' : '○') + '</span>' +
-        '<div><div class="ach-name">' + esc(a.name) + '</div><div class="ach-desc">' + esc(a.desc) + '</div>' +
+        '<div><div class="ach-name">' + esc(a.name) + '</div><div class="ach-desc">' + esc(g || !a.hint ? a.desc : a.hint) + '</div>' +
         '<div class="ach-state">' + (g ? 'ERREICHT' : 'OFFEN') + '</div></div></li>';
     }).join('');
     el.achList.setAttribute('aria-label', n + ' von ' + C.ACHIEVEMENTS.length + ' Erfolgen erreicht');
@@ -501,17 +524,17 @@ const FPUI = (() => {
     } else if (res.crossed) {
       el.revealBonus.hidden = false;
       el.revealBonus.textContent = 'ZIELWERT ERREICHT · ' + fmt(res.points) + ' FANGPUNKTE';
-    } else if (res.record) {
-      el.revealBonus.hidden = false;
-      el.revealBonus.textContent = 'NEUES BESTMASS IM REGISTER';
     } else el.revealBonus.hidden = true;
+    el.revealRecord.hidden = !res.record;
+    if (res.record) el.revealRecord.textContent = '★ NEUER PERSÖNLICHER REKORD! ' + cm(res.prevBest) + ' → ' + cm(size);
     el.revealSystem.textContent = e.system;
     el.revealDesc.textContent = e.desc;
     el.revealBtn.textContent = e.cat === 'fund' ? 'IN DIE FUNDKISTE' : 'FREILASSEN';
     el.revealBtn.onclick = () => { el.revealBtn.onclick = null; close('reveal'); onBtn(); };
     open('reveal', { focus: 'revealBtn', onEscape: () => el.revealBtn.onclick && el.revealBtn.onclick() });
     announce((res.isNew ? 'Neu registriert: ' : 'Registriert: ') + e.name + '. ' + cm(size) + '. Plus ' + res.gained + ' Fangpunkte' +
-      (res.bonus ? ', Protokollzuschlag plus ' + res.bonus : '') + '. Stand ' + res.points + '.');
+      (res.bonus ? ', Protokollzuschlag plus ' + res.bonus : '') + '. Stand ' + res.points + '.' +
+      (res.record ? ' Neuer persönlicher Rekord, vorher ' + cm(res.prevBest) + '.' : ''));
   }
 
   /* ═══ FANGBESCHEID ════════════════════════════════════════════ */
@@ -588,7 +611,7 @@ const FPUI = (() => {
 
   return {
     init, open, close, closeAll, top, isOpen, count, escape, announce, toast, tickToasts,
-    hud, goal, showChrome, status, primary, held, secondary, buildZones, zones, focusZone, placeZones,
+    hud, goal, showChrome, status, primary, held, braking, secondary, buildZones, zones, focusZone, placeZones,
     reelPanel, meter, warn, cue, showTitle, hideTitle, renderMenu, renderRegister, registerOpened, markNew,
     renderHelp, renderSettings, renderAchievements, confirm, aid, reveal, results, shareText, fmt, el: () => el,
   };

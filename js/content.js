@@ -256,6 +256,35 @@ const FPContent = (() => {
       repeat: [ [S('LEITSATZ ERNEUT GEBORGEN. ER IST HARTNÄCKIG.')], [R('Angeln. Messen. Freilassen. Ich lass mir das patentieren.')] ],
     },
 
+    /* ── SONDERFUNDE ───────────────────────────────────────────
+       Optional and rare, never among the first catches, found once.
+       They count as an ordinary catch (points, milestones), but sit
+       outside the 16 regular entries: no achievement, no register
+       percentage and no story beat depends on them. */
+    {
+      id: 'teepaeckchen', cat: 'fund', special: true, rarity: 'ungewoehnlich', behavior: 'float',
+      name: 'Teepäckchen, versiegelt', latin: 'Aufgussbeutel, wasserdicht',
+      zones: { schilf: 1, wasser: 0, rohr: 1 }, size: [7, 8],
+      desc: 'Ein kleines Teepäckchen, sorgfältig eingeschweißt. Innen vollkommen trocken. Die Sorte ist nicht mehr lesbar, der Verschluss dafür umso mehr.',
+      system: 'SONDERFUND. INHALT: TROCKEN. VERPACKUNG: WASSERDICHT. GETRÄNKEART: KEIN KAFFEE.',
+      first: [ R('Endlich mal ein vernünftiger Fund.'),
+               V('That is not coffee.', 'Das ist kein Kaffee.'),
+               R('Ich weiß.'),
+               S('GETRÄNKEKONFLIKT ERKANNT. EINE SCHLICHTUNG WIRD NICHT EMPFOHLEN.') ],
+      repeat: [ [R('Noch eins? Das Becken versteht mich.')] ],
+    },
+    {
+      id: 'wartungsblatt', cat: 'fund', special: true, rarity: 'ungewoehnlich', behavior: 'float',
+      name: 'Durchweichtes Wartungsblatt', latin: 'Vorgang, unvollständig',
+      zones: { schilf: 0, wasser: 0, rohr: 1 }, size: [21, 30],
+      desc: 'Ein Wartungsdokument, vom Wasser fast unlesbar. Lesbar ist nur eine Zeile: VORGANG: ÜBERGABE — FREIGABE AUSSTEHEND. Der Rest ist geschwärzt.',
+      system: 'WARTUNGSUNTERLAGE ███-██. VORGANG: ÜBERGABE — FREIGABE AUSSTEHEND. ████ ██████ ███.',
+      first: [ S('DOKUMENT GEBORGEN. INHALT ÜBERWIEGEND GESCHWÄRZT. DIE ANLAGE KOMMENTIERT DAS NICHT.'),
+               R('Da steht „Übergabe“. Übergabe von was?'),
+               V('Not our form. Put it in the crate.', 'Nicht unser Formular. Ab in die Kiste.') ],
+      repeat: [ [S('DOKUMENT ERNEUT GEBORGEN. ES IST NICHT LESBARER GEWORDEN.')] ],
+    },
+
     /* ── ANOMALIE ───────────────────────────────────────────── */
     {
       id: 'riesenwels', cat: 'anomalie', rarity: 'legendaer', behavior: 'boss',
@@ -275,20 +304,31 @@ const FPContent = (() => {
     { id: 'mischprobe',  name: 'MISCHPROBE',               desc: 'Mindestens einen Fisch und ein Fundstück registriert.' },
     { id: 'ortskundig',  name: 'ORTSKUNDIG',               desc: 'An allen drei Stellen etwas gefangen.' },
     { id: 'ruhig',       name: 'RUHIGE HAND',              desc: 'Einen Fisch ganz ohne Überlastung eingeholt.' },
-    { id: 'runde',       name: 'RUNDE SACHE',              desc: 'Die verdächtig runde Boje geborgen.' },
-    { id: 'wichtig',     name: 'WICHTIGER FUND',           desc: 'Die Schraube mit dem Etikett WICHTIG geborgen.' },
-    { id: 'kaffee',      name: 'KAFFEEVERSORGUNG',         desc: 'Die rote Kaffeetasse geborgen. Leider leer.' },
+    { id: 'runde',       name: 'RUNDE SACHE',              desc: 'Die verdächtig runde Boje geborgen.',
+      hint: 'Berge ein ungewöhnlich rundes Fundstück.' },
+    { id: 'wichtig',     name: 'WICHTIGER FUND',           desc: 'Die Schraube mit dem Etikett WICHTIG geborgen.',
+      hint: 'Berge ein Fundstück, das sich selbst für bedeutend hält.' },
+    { id: 'kaffee',      name: 'KAFFEEVERSORGUNG',         desc: 'Die rote Kaffeetasse geborgen. Leider leer.',
+      hint: 'Berge ein Fundstück, das eigentlich in die Kantine gehört.' },
     { id: 'aktenkundig', name: 'AKTENKUNDIG',              desc: 'Acht verschiedene Einträge im Fangregister.' },
     { id: 'gross',       name: 'GROSSER FANG',             desc: '10.000 Fangpunkte erreicht und die Anomalie geweckt.' },
-    { id: 'wels',        name: 'WELSFLÜSTERER',            desc: 'Den Riesenwels registriert und freigelassen.' },
+    { id: 'wels',        name: 'WELSFLÜSTERER',            desc: 'Den Riesenwels registriert und freigelassen.',
+      hint: 'Die Anomalie registrieren und freilassen.' },
     { id: 'nochein',     name: 'NUR NOCH EIN WURF',        desc: 'Nach dem Abschluss einfach weitergeangelt.' },
     { id: 'register',    name: 'LÜCKENLOSES FANGREGISTER', desc: 'Alle 16 Fische und Fundstücke registriert (die Anomalie zählt extra).' },
   ];
 
   /* ─── ZIELZEILE IM HUD ───────────────────────────────────── */
   const OBJECTIVES = {
-    tutorial: 'Wirf die Angel aus.',
-    main:     '10.000 Fangpunkte registrieren.',
+    // the first catch, step by step: always the step that is due now
+    tutorial: {
+      cast:    'Wirf die Angel aus.',
+      wait:    'Warte auf einen Biss.',
+      strike:  'Schlage jetzt an.',
+      reel:    'Hole den Fang ein.',
+      land:    'Registriere deinen ersten Fang.',
+    },
+    main:     'Registriere 10.000 Fangpunkte.',
     boss:     'Die Anomalie in der Beckenmitte fangen.',
     post:     'Freies Angeln. Nichts muss, alles darf.',
   };
@@ -434,6 +474,7 @@ const FPContent = (() => {
     ],
     overloadTip: [V('Too tight. Let go, the needle settles.', 'Zu straff. Loslassen, dann beruhigt sich die Nadel.')],
     surgeTip:   [V('He is about to pull. Let go!', 'Gleich zieht er. Loslassen!')],
+    surgeTipBrake: [V('He is about to pull. The brake will handle it.', 'Gleich zieht er. Die Bremse kümmert sich darum.')],
     hooked: [
       [R('Da ist was dran!')],
       [V('Got him.', 'Erwischt.')],
@@ -451,6 +492,23 @@ const FPContent = (() => {
     ],
   };
 
+  /* Short optional exchanges while waiting or after a catch. Never
+     blocking, cleared by a bite, never twice in a row, rarely. */
+  const BANTER = [
+    [R('Weißt du eigentlich, wie viele Angelformulare die Anlage verlangt?'),
+     V('No. And I intend to keep it that way.', 'Nein. Und das soll auch so bleiben.')],
+    [S('PAUSENAKTIVITÄT ERKANNT. IST ANGELN ARBEIT?'),
+     R('Bitte nicht schon wieder ein Formular.'),
+     V('We are fishing. That is all.', 'Wir angeln. Das ist alles.')],
+    [R('Glaubst du, die Fische wissen, dass sie protokolliert werden?'),
+     V('They do now.', 'Jetzt schon.')],
+    [S('UMGEBUNGSGERÄUSCHE: WASSER, WIND, ZWEI EINHEITEN. ALLES IM NORMBEREICH.'),
+     R('Ich bin also Umgebung.')],
+    [V('This is nice.', 'Das ist schön.'),
+     R('Ja.'),
+     S('ZUSTIMMUNG PROTOKOLLIERT.')],
+  ];
+
   const TUTORIAL = {
     cast:    [V('Tap AUSWERFEN. The reeds are a good start.', 'Tippe auf AUSWERFEN. Das Schilf ist ein guter Anfang.')],
     wait:    [V('Now we wait. Not long.', 'Jetzt warten wir. Nicht lange.')],
@@ -458,12 +516,14 @@ const FPContent = (() => {
     biteNag: [V('Take your time. He is not going anywhere.', 'Lass dir Zeit. Er geht nirgendwohin.')],
     reel:    [V('Hold EINHOLEN. Keep the needle in GUT.', 'Halte EINHOLEN gedrückt. Die Nadel soll im Bereich GUT bleiben.')],
     surge:   [V('He wants to pull. Let go until it passes.', 'Er will ziehen. Lass los, bis es vorbei ist.')],
+    surgeBrake: [V('He wants to pull. The brake gives line for you. Keep going.', 'Er will ziehen. Die Bremse gibt für dich Schnur. Mach einfach weiter.')],
     after:   [V('Good. Now reel again.', 'Gut. Jetzt wieder einholen.')],
   };
 
   const BOSS = {
     hooked:   [S('ANOMALIE GEHAKT. ABSCHNITT 1 VON 3: STETIGER ZUG.'), R('Er ist SO SCHWER!')],
     phase2:   [S('ABSCHNITT 2 VON 3: DREI WELLEN. DREI STARKE ZÜGE ANGEKÜNDIGT.'), V('When he dives, let go. Every time.', 'Wenn er abtaucht: loslassen. Jedes Mal.')],
+    phase2Brake: [S('ABSCHNITT 2 VON 3: DREI WELLEN. DREI STARKE ZÜGE ANGEKÜNDIGT.'), V('When he dives, the brake lets go for you. Just keep at it.', 'Wenn er abtaucht, lässt die Bremse für dich los. Bleib einfach dran.')],
     phase3:   [S('ABSCHNITT 3 VON 3: ANNÄHERUNG.'), R('Er kommt hoch… Er kommt HOCH!'), V('I am helping. Do not argue.', 'Ich helfe. Keine Widerrede.')],
     retry:    [S('DIE ANOMALIE HAT ETWAS SCHNUR GENOMMEN. DER ABSCHNITT WIRD WIEDERHOLT. KEINE PUNKTE VERLOREN.'), V('He is not going anywhere. Again.', 'Er geht nirgendwohin. Nochmal.')],
     rebite:   [V('He is still there. Patient fish.', 'Er ist noch da. Geduldiger Fisch.')],
@@ -483,6 +543,9 @@ const FPContent = (() => {
     reelingToggle: 'Einholen an- und ausschalten. Bei einer Zugwarnung ausschalten.',
     warn:       'ZUG KOMMT — LOSLASSEN!',
     surge:      'Er zieht — Schnur geben!',
+    brake:      'LEINENBREMSE AKTIV — Schnur wird automatisch gegeben.',
+    brakeOff:   'Leinenbremse gelöst — Einholen läuft weiter.',
+    brakeIdle:  'Leinenbremse gelöst. Einholen wieder einschalten, wenn du so weit bist.',
     landing:    'Gleich da …',
     missed:     'Verpasst. Kein Problem — einfach neu auswerfen.',
     escaped:    'Entkommen. Keine Punkte verloren.',
@@ -510,7 +573,7 @@ const FPContent = (() => {
     { h: 'Wenn etwas schiefgeht', p: [
       'Ein verpasster Biss oder ein entkommener Fisch kostet nie Punkte. Einfach neu auswerfen.',
       'Nach verpassten Bissen bleibt beim nächsten Biss mehr Zeit. Nach Schwierigkeiten werden die Züge sanfter und der Bereich GUT breiter.',
-      'Die LEINENBREMSE (Einstellungen) lässt bei Zügen automatisch los. Damit genügt es, EINHOLEN einfach gedrückt zu halten.' ] },
+      'Die LEINENBREMSE (Einstellungen) lässt bei Zügen automatisch los. Damit genügt es, EINHOLEN einfach gedrückt zu halten. Solange sie arbeitet, zeigt die Warnleiste LEINENBREMSE AKTIV. Danach geht das Einholen von selbst weiter.' ] },
     { h: 'Stellen', p: [
       'Schilf: ruhige Fische, gelegentlich etwas Quietschendes. Offenes Wasser: größere Fische. Altes Rohr: Aale und Fundstücke aus der Anlage. Keine Stelle ist schwieriger als eine andere.' ] },
     { h: 'Fangpunkte', p: [
@@ -527,7 +590,7 @@ const FPContent = (() => {
   ];
 
   return { ZONES, RARITY, CATS, BEHAVIORS, BOSS_PHASES, ENTRIES, ACHIEVEMENTS, OBJECTIVES,
-           SCENES, LINES, TUTORIAL, BOSS, AID_OFFER, STATUS, HELP };
+           SCENES, LINES, BANTER, TUTORIAL, BOSS, AID_OFFER, STATUS, HELP };
 })();
 
 if (typeof window !== 'undefined') window.FPContent = FPContent;

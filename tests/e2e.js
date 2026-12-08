@@ -485,6 +485,206 @@ const SCENARIOS = [
     await r.ctx.close();
   }, 'quick'],
 
+  ['Einholen umschalten: Pause, Menüs, Tab, Moduswechsel und Abbruch setzen sauber auf AUS', async (b, base) => {
+    const { page, errors, ctx } = await newPage(b, base, { viewport: VIEWS.laptop, seed: 6 });
+    await page.click('#titleActions button:has-text("EINSTELLUNGEN")');
+    await page.click('#set-reelMode');
+    await page.keyboard.press('Escape');
+    await startFromTitle(page);
+    await play(page, 'mouse', { name: 'toggle-pause', toggle: true, stop: s => s.ui === 'reeling' && s.fishing && s.fishing.P > 0.12 && !s.fishing.warned && !s.fishing.surging });
+    const d = driver(page, 'mouse');
+    const on = async (where) => {
+      let s = await snap(page);
+      if (!s.fishing.reel) { await d.tap(); await sleep(80); s = await snap(page); }
+      check(s.dom.label === 'EINHOLEN: AN' && s.dom.pressed === 'true' && s.fishing.reel && s.dom.held, where + ': not on: ' + JSON.stringify(s.dom) + ' reel ' + s.fishing.reel);
+      await shot(page, 'toggle-on-' + where);
+    };
+    const off = async (where) => {
+      await sleep(120);
+      const s = await snap(page);
+      check(s.dom.label === 'EINHOLEN: AUS' && s.dom.pressed === 'false' && !s.fishing.reel && !s.dom.held,
+        where + ': button and reel disagree: ' + JSON.stringify(s.dom) + ' reel ' + s.fishing.reel);
+      return s;
+    };
+    // 1. menu → ERFOLGE → back: the reported bug
+    await on('menu');
+    await page.keyboard.press('Escape');
+    await page.click('#menuList button:has-text("ERFOLGE")');
+    const hint = await page.evaluate(() => [...document.querySelectorAll('#achList .ach:not(.got) .ach-desc')].map(n => n.textContent).join(' | '));
+    check(!/boje|schraube|wichtig|kaffee|tasse|riesenwels/i.test(hint), 'locked achievement spoils: ' + hint);
+    check(/ungewöhnlich rundes Fundstück/.test(hint), 'spoiler-free hint missing');
+    await shot(page, 'achievements-locked');
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+    let s = await off('after menu+ERFOLGE');
+    // one tap turns it back on, the model follows
+    await on('after-menu');
+    // 2. register (R key), help (H key)
+    await page.keyboard.press('r'); await page.keyboard.press('Escape');
+    await off('after register');
+    await on('after-register');
+    await page.keyboard.press('h'); await page.keyboard.press('Escape');
+    await off('after help');
+    // 3. hidden tab → pause overlay → resume
+    await on('hidden');
+    await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+    await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+    check((await snap(page)).overlay === 'paused', 'no pause overlay');
+    await page.click('#pausedResume');
+    await off('after hidden tab');
+    // 4. window blur (focus elsewhere)
+    await on('blur');
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    await off('after blur');
+    // 5. switching the mode mid-catch: hold mode, no stale toggle
+    await on('mode');
+    await page.keyboard.press('Escape');
+    await page.click('#menuList button:has-text("EINSTELLUNGEN")');
+    await page.click('#set-reelMode');
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+    await sleep(120);
+    s = await snap(page);
+    check(s.settings.reelMode === 'hold' && s.dom.label === 'EINHOLEN' && s.dom.pressed === null && !s.fishing.reel && !s.dom.held, 'after mode switch: ' + JSON.stringify(s.dom));
+    // 6. hold mode: a hold interrupted by the menu needs a fresh press
+    await d.down(); await sleep(80);
+    check((await snap(page)).fishing.reel, 'hold did not reel');
+    await page.keyboard.press('Escape');
+    await d.up();
+    await page.keyboard.press('Escape');
+    await sleep(120);
+    s = await snap(page);
+    check(!s.fishing.reel && !s.dom.held, 'hold survived the menu');
+    // pointercancel ends a hold
+    await d.down(); await sleep(80);
+    await page.evaluate(() => document.getElementById('btnPrimary').dispatchEvent(new PointerEvent('pointercancel', { bubbles: true })));
+    await sleep(120);
+    check(!(await snap(page)).fishing.reel, 'pointercancel did not end the hold');
+    await d.up();
+    // and the catch still lands, counted once
+    const before = await snap(page);
+    s = await play(page, 'mouse', { name: 'toggle-pause', stop: s => s.run.catches > before.run.catches && s.ui === 'idle' });
+    check(s.run.seq === s.run.catches && s.run.points > before.run.points, 'catch after interruptions not counted once');
+    check(!errors.length, 'console: ' + errors.join(' | '));
+    await ctx.close();
+  }, 'quick'],
+
+  ['Lernziele, Register-Zeile, Fundkiste, Rekordabzeichen', async (b, base) => {
+    const { page, errors, ctx } = await newPage(b, base, { viewport: VIEWS.phone, seed: 5 });
+    await startFromTitle(page);
+    const goals = {};
+    let s = await play(page, 'mouse', { name: 'goals', stop: s => {
+      if (s.mode === 'play' && s.ui !== 'scene' && !s.overlay && !goals[s.ui]) goals[s.ui] = s.dom.goal;
+      return s.ui === 'waiting';
+    } });
+    // a dialog in between does not leave a stale goal behind
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+    check((await snap(page)).dom.goal === 'Warte auf einen Biss.', 'goal after menu: ' + (await snap(page)).dom.goal);
+    s = await play(page, 'mouse', { name: 'goals', stop: s => {
+      if (s.mode === 'play' && s.ui !== 'scene' && !s.overlay && !goals[s.ui]) goals[s.ui] = s.dom.goal;
+      return s.run.catches >= 1 && s.ui === 'idle';
+    } });
+    const want = { idle: 'Wirf die Angel aus.', waiting: 'Warte auf einen Biss.', bite: 'Schlage jetzt an.', reeling: 'Hole den Fang ein.', landing: 'Registriere deinen ersten Fang.' };
+    Object.keys(want).forEach(k => check(goals[k] === want[k], 'goal in ' + k + ': ' + goals[k]));
+    check(s.dom.goal === 'Registriere 10.000 Fangpunkte.', 'main goal: ' + s.dom.goal);
+    await page.click('#btnRegister');
+    const lead = await page.textContent('#registerLead');
+    check(/^Registriert: 1 \/ 16 reguläre Einträge · Anomalie separat\./.test(lead), 'register lead: ' + lead);
+    await page.keyboard.press('Escape');
+    // catch 2 is a Fundstück: it goes into the crate, and stays there after a reload
+    s = await play(page, 'mouse', { name: 'goals', stop: s => s.run.catches >= 2 && s.ui === 'idle' });
+    check(s.crate.length === 1, 'crate after the first find: ' + JSON.stringify(s.crate));
+    await shot(page, 'crate-1');
+    await page.reload();
+    await page.waitForFunction(() => window.__fp && document.body.dataset.mode === 'title');
+    await sleep(100);
+    check(JSON.stringify((await snap(page)).crate) === JSON.stringify(s.crate), 'crate not rebuilt after reload');
+    // a save with a Sonderfund and several finds: register tab, lead, crate (no fish)
+    await page.evaluate(() => {
+      const save = JSON.parse(localStorage.getItem(FPState.KEY));
+      ['stiefel', 'gummiente', 'teepaeckchen', 'hecht'].forEach(id => FPModel.applyCatch(save, id, 9, save.run.seq + 1, 'rohr'));
+      localStorage.setItem(FPState.KEY, JSON.stringify(save));
+      FPState.persist = () => true;   // the page saves its own state when it is hidden by the reload
+    });
+    await page.reload();
+    await page.waitForFunction(() => window.__fp && document.body.dataset.mode === 'title');
+    await startFromTitle(page);
+    await page.waitForFunction(() => window.__fp.snapshot().ui === 'idle');
+    await sleep(200);
+    s = await snap(page);
+    check(s.crate.includes('teepaeckchen') && s.crate.includes('stiefel') && !s.crate.includes('hecht') && !s.crate.includes('rotauge'), 'crate contents: ' + JSON.stringify(s.crate));
+    check(new Set(s.crate).size === s.crate.length, 'duplicates in the crate');
+    await shot(page, 'crate-full');
+    await page.click('#btnRegister');
+    const lead2 = await page.textContent('#registerLead');
+    check(/1 Sonderfund \(optional\)/.test(lead2) && /reguläre Einträge/.test(lead2), 'lead with Sonderfund: ' + lead2);
+    check(await page.locator('#registerTabs .tab:has-text("SONDERFUNDE")').count() === 1, 'no SONDERFUNDE tab');
+    await page.click('#registerTabs .tab:has-text("SONDERFUNDE")');
+    check(await page.locator('#registerGrid .reg-card').count() === 1, 'unfound Sonderfund shown as a slot');
+    await shot(page, 'register-sonder');
+    await layoutChecks(page, 'register sonder');
+    await page.keyboard.press('Escape');
+    // the record badge on the catch card (drawn by the real reveal)
+    await page.evaluate(() => FPUI.reveal({ entry: FPModel.BY_ID.karpfen, isNew: false, gained: 700, bonus: 0, points: 5600, count: 3, record: true, prevBest: 41 }, 46.5, () => {}));
+    const rec = await page.evaluate(() => !document.getElementById('revealRecord').hidden && document.getElementById('revealRecord').textContent);
+    check(rec && /NEUER PERSÖNLICHER REKORD!/.test(rec) && /41/.test(rec) && /46,5/.test(rec), 'record badge: ' + rec);
+    await shot(page, 'record');
+    await layoutChecks(page, 'record');
+    await page.evaluate(() => FPUI.close('reveal'));
+    await page.evaluate(() => FPUI.reveal({ entry: FPModel.BY_ID.karpfen, isNew: false, gained: 700, bonus: 0, points: 6300, count: 4, record: false, prevBest: 46.5 }, 46.5, () => {}));
+    check(await page.evaluate(() => document.getElementById('revealRecord').hidden), 'record badge on an equal size');
+    await page.evaluate(() => FPUI.close('reveal'));
+    check(!errors.length, 'console: ' + errors.join(' | '));
+    await ctx.close();
+  }, 'quick'],
+
+  ['Leinenbremse: Hinweis statt Aufforderung, Handmodus behält die Warnung', async (b, base) => {
+    // speed 2: the banner's anti-flicker hold is in real time
+    const { page, errors, ctx } = await newPage(b, base, { viewport: VIEWS.laptop, seed: 8, speed: 2 });
+    await page.click('#titleActions button:has-text("EINSTELLUNGEN")');
+    await page.click('#set-brake');
+    await page.keyboard.press('Escape');
+    await startFromTitle(page);
+    await play(page, 'mouse', { name: 'brake', stop: s => s.ui === 'reeling' });
+    const d = driver(page, 'mouse');
+    await d.down();
+    let saw = { banner: false, braking: false, released: false, manualText: false };
+    const t0 = Date.now();
+    let s;
+    do {
+      s = await snap(page);
+      if (s.fishing && (s.fishing.warned || s.fishing.surging || s.fishing.braking)) {
+        if (s.dom.warn) {
+          check(s.dom.warn === 'LEINENBREMSE AKTIV — Schnur wird automatisch gegeben', 'brake banner: ' + s.dom.warn);
+          check(/^LEINENBREMSE AKTIV/.test(s.dom.status) || /^Leinenbremse gelöst/.test(s.dom.status), 'brake status: ' + s.dom.status);
+          check(!/LOSLASSEN/i.test(s.dom.status), 'brake asks to let go');
+          if (!saw.banner) await shot(page, 'brake-active');
+          saw.banner = true;
+        }
+        if (s.fishing.braking) {
+          check(s.dom.braking && s.dom.held && s.dom.label === 'EINHOLEN' && s.dom.hint === 'Bremse gibt Schnur', 'button while braking: ' + JSON.stringify(s.dom));
+          saw.braking = true;
+        }
+      }
+      if (/^Leinenbremse gelöst — Einholen läuft weiter/.test(s.dom.status)) saw.released = true;
+      await sleep(25);
+    } while (s.run.catches < 1 && Date.now() - t0 < 90000);
+    await d.up();
+    check(saw.banner && saw.braking && saw.released, 'brake messages not all seen: ' + JSON.stringify(saw));
+    // brake off: the manual warning is back
+    await play(page, 'mouse', { name: 'brake', stop: s => s.ui === 'idle' });
+    await page.click('#btnMenu');
+    await page.click('#menuList button:has-text("EINSTELLUNGEN")');
+    await page.click('#set-brake');
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+    await play(page, 'mouse', { name: 'brake', stop: s => {
+      if (s.fishing && s.fishing.warned && s.dom.warn === 'ZUG KOMMT — LOSLASSEN!') saw.manualText = true;
+      check(!(s.dom.warn || '').startsWith('LEINENBREMSE'), 'brake banner without the brake');
+      return saw.manualText || s.run.catches >= 4;
+    } });
+    check(saw.manualText, 'manual warning not seen without the brake');
+    check(!errors.length, 'console: ' + errors.join(' | '));
+    await ctx.close();
+  }, 'quick'],
+
   ['Tastatur: Fokus, Esc, Kurztasten, Dialoge schließen sauber', async (b, base) => {
     const { page, errors, ctx } = await newPage(b, base, { viewport: VIEWS.laptop, seed: 9 });
     await page.keyboard.press('Tab');

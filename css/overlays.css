@@ -123,6 +123,7 @@
 .reveal-stats div { border: 1px solid var(--bdr-mid); padding: 6px 4px; }
 .reveal-stats dt { font-family: var(--font-mono); font-size: 9px; letter-spacing: .14em; color: var(--text-dim); }
 .reveal-stats dd { font-family: var(--font-mono); font-size: 16px; color: #fff; }
+.reveal-record { font-family: var(--font-display); font-weight: 700; font-size: 14px; letter-spacing: .08em; color: #1a1206; background: var(--lamp); padding: 5px 8px; margin-bottom: 8px; }
 .reveal-bonus { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; color: var(--lamp); border: 1px dashed var(--lamp); padding: 6px; margin-bottom: 8px; }
 .reveal-system { font-family: var(--font-mono); font-size: 13px; color: #b9d6ee; letter-spacing: .03em; margin-bottom: 6px; }
 .reveal-desc { font-size: 15px; color: var(--text-primary); margin-bottom: 12px; }

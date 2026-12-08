@@ -31,15 +31,25 @@ und die ist, wie sich herausstellt, ein Fisch. Ein sehr großer.
 2. **Der erste Fang ist die Übung.** V-TGM erklärt jeden Schritt in dem
    Moment, in dem er dran ist: auswerfen, warten, anschlagen, einholen, bei
    der Zugwarnung loslassen. Dieser Biss läuft nie ab, dieser Fisch kann nicht
-   entkommen. Es ist immer ein Rotauge.
+   entkommen. Es ist immer ein Rotauge. Die Zielzeile oben folgt dabei jedem
+   Schritt (Wirf die Angel aus · Warte auf einen Biss · Schlage jetzt an ·
+   Hole den Fang ein · Registriere deinen ersten Fang) und wechselt danach zu
+   „Registriere 10.000 Fangpunkte.“
 3. **Angeln.** Drei Stellen, alle gleich leicht erreichbar: **Schilf**,
    **Offenes Wasser**, **Altes Rohr**. Die Wahl bestimmt, *was* beißt, nie,
    *wie schwer* es ist.
 4. **Kleine Wegmarken.** Nach dem 4., 8. und 12. Fang gibt es
    Protokollzuschläge, dazu kurze Gespräche: die Pausenordnung meldet sich,
    V-TGM hat Kaffee und Tee mitgebracht, etwas Großes zieht einen Schatten
-   durchs Becken. Der Himmel geht dabei vom Nachmittag über die goldene
-   Stunde in die Dämmerung; die Lampe auf der Plattform geht an.
+   durchs Becken. Der Himmel geht dabei mit dem Punktestand vom Nachmittag
+   über die goldene Stunde in die Dämmerung (nach dem Neuladen sofort im
+   richtigen Licht). Die Lampe auf der Plattform geht an, in der Anlage
+   leuchten die Fenster und das rote Warnlicht am Schornstein, und beides
+   spiegelt sich als weiche Streifen im Wasser; bei reduzierter Bewegung
+   ruhig und ohne Blinken. Ab und zu reden die beiden beim Warten ein paar
+   Sätze miteinander, ganz nebenbei: nie zweimal hintereinander dasselbe,
+   frühestens nach gut einer Minute wieder, und ein Biss beendet das Gespräch
+   sofort.
 5. **10.000 Fangpunkte.** Die Anlage meldet einen abnormen Messwert in der
    Beckenmitte (Größe: ja). R-3MI hält den Teich für kaputt. V-TGM nicht.
    Der große Schatten bleibt im Wasser, bis der Wels gefangen ist: erst kreist
@@ -105,6 +115,23 @@ sauberen Fängen geht das langsam wieder zurück. Nie eine Strafe.
 genügt Halten). Nach einigen Schwierigkeiten bietet V-TGM die Leinenbremse
 einmal an.
 
+**Bremse und Einholen werden auseinandergehalten.** Der Knopf zeigt immer,
+was gewünscht ist (EINHOLEN bzw. EINHOLEN: AN/AUS). Gibt die Bremse gerade
+Schnur, steht statt „ZUG KOMMT — LOSLASSEN!“ die ruhige Leiste
+**LEINENBREMSE AKTIV — Schnur wird automatisch gegeben**, der Knopf bekommt
+einen gestrichelten Rand und den Hinweis „Bremse gibt Schnur“. Danach meldet
+die Statuszeile „Leinenbremse gelöst — Einholen läuft weiter.“ Niemand muss
+reagieren. Für Screenreader spricht nur die Statuszeile (höflich); die Leiste
+ist dann rein visuell, damit nichts doppelt vorgelesen wird. Ohne Bremse
+bleibt alles wie zuvor: Warnung, Sprechblase, Ansage.
+
+**Unterbrechungen schalten das Einholen aus.** Menü, Fangregister, Hilfe,
+Erfolge, Einstellungen, ein verborgener Tab, ein Fensterwechsel oder ein
+abgebrochener Druck beenden das Einholen, im Spiel und auf dem Knopf
+zugleich. Im Umschaltmodus steht danach EINHOLEN: AUS, ein Tippen schaltet
+es wieder an; im Haltemodus braucht es einen neuen Druck. Es geht dabei
+nichts verloren.
+
 Normales Warten dauert 2–4,6 s, höchstens 7 s. Kleine Zuckungen am Schwimmer
 sind Neugier, kein Biss; ein zu früher Anschlag kostet nichts.
 
@@ -167,6 +194,31 @@ Zeilen bei Wiederholungen. Unbekanntes erscheint als Silhouette.
 | Spiegelmodul | Fundstück | ◆ | schwer |
 | Emailleschild | Fundstück | ◆ | schwer |
 | Riesenwels | Anomalie | ✦ | drei Abschnitte |
+| *Teepäckchen, versiegelt* | *Sonderfund, optional* | ◆ | treibend |
+| *Durchweichtes Wartungsblatt* | *Sonderfund, optional* | ◆ | treibend |
+
+Die Kopfzeile des Registers zählt nur die regulären Einträge:
+„Registriert: X / 16 reguläre Einträge · Anomalie separat.“
+
+**Sonderfunde (optional).** Zwei seltene Fundstücke liegen außerhalb der 16:
+ein versiegeltes **Teepäckchen** (Schilf, Altes Rohr) und ein
+**durchweichtes Wartungsblatt** (Altes Rohr). Sie können frühestens ab dem
+5. Fang anbeißen (im ersten Durchlauf je Fang mit 6 %, danach mit 18 %),
+werden nur einmal gefunden und zählen wie jeder Fang für Punkte und
+Zuschläge (900 Punkte, also über dem Mindestwert: die 12-Fang-Garantie bleibt).
+Kein Erfolg, keine Registerzählung und keine Szene hängt an ihnen. Im
+Register erscheinen sie erst, wenn sie gefunden sind (eigener Reiter
+SONDERFUNDE), also gibt es keine leeren Plätze, die man abarbeiten müsste.
+
+**Fundkiste.** Jedes geborgene Fundstück liegt danach einmal sichtbar in der
+FUNDKISTE auf dem Steg, in der Reihenfolge der Funde. Ein neuer Fund hüpft
+hinein, Wiederholungen stapeln sich nicht, Fische landen nie darin. Der
+Inhalt wird aus dem Register gebaut, nach dem Neuladen also unverändert.
+
+**Persönlicher Rekord.** Übertrifft ein schon bekannter Fisch sein bisheriges
+Bestmaß, zeigt die Fangkarte „★ NEUER PERSÖNLICHER REKORD!“ mit altem und
+neuem Maß. Bei gleichem oder kleinerem Maß nicht, bei Fundstücken nie, und
+es gibt keine Extrapunkte.
 
 Alle Bilder sind eigene, im Code gezeichnete SVGs (`js/art.js`), nichts ist
 aus anderen Protokollen übernommen.
@@ -226,6 +278,12 @@ PETRI PROTOKOLL · MISCHPROBE · ORTSKUNDIG (alle drei Stellen) · RUHIGE HAND
 KAFFEEVERSORGUNG · AKTENKUNDIG (8 Einträge) · GROSSER FANG (10.000) ·
 WELSFLÜSTERER · NUR NOCH EIN WURF (nach dem Abschluss) · LÜCKENLOSES
 FANGREGISTER (alle 16; die Anomalie zählt extra).
+
+Solange sie offen sind, verraten RUNDE SACHE, WICHTIGER FUND,
+KAFFEEVERSORGUNG und WELSFLÜSTERER ihr Objekt nicht, sondern zeigen einen
+Hinweis („Berge ein ungewöhnlich rundes Fundstück.“). Nach dem Erreichen
+steht der volle Text da. IDs, Bedingungen und gespeicherte Erfolge sind
+unverändert.
 
 ---
 
@@ -385,8 +443,14 @@ ohne Vorwissen verständlich:
 
 Neu und eigen: die Gummiente mit Exemplarnummer, der Gummistiefel als „nicht
 schwimmende Einheit“, die rote Tasse (ausdrücklich *nicht* V-TGMs eigene).
-Für einen möglichen Nachfolger ist nichts vorweggenommen; zu KA-III steht
-nichts im Spiel.
+Für einen möglichen Nachfolger ist nichts vorweggenommen. Zu KA-III gibt es
+genau eine winzige, freiwillige Spur: der optionale Sonderfund
+**Durchweichtes Wartungsblatt**, auf dem nur „VORGANG: ÜBERGABE — FREIGABE
+AUSSTEHEND“ lesbar ist, der Rest ist geschwärzt. Die Zeile stammt wörtlich
+aus der Vorgabe der Betreiber. Es gibt kein Rätsel, keine Figur, keine
+Handlung, keinen Namen und keine Herkunft des Emblems; Finale und Zieldaten
+bleiben unberührt. Das **Teepäckchen** greift den Kaffee-und-Tee-Bezug des
+Pausenprotokolls auf (Dialog aus der Vorgabe).
 
 **Kein „Papa“:** Eine Angelführer-Figur dieses Namens ist in keinem der
 geprüften Repositories und in keiner verfügbaren Notiz belegt. Nach Vorgabe

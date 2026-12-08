@@ -281,6 +281,36 @@ const FPArt = (() => {
   </g>
 </svg>`,
 
+    teepaeckchen: `
+<svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="teepaeckchen-g" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity=".6"/><stop offset=".35" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs>
+  <g transform="rotate(6 100 60)">
+    <path d="M56 22 L144 22 L144 104 L56 104 Z" fill="#6f8f5a" stroke="${OUT}" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M56 22 L144 22 L144 34 L56 34 Z" fill="#c9d6b8" stroke="${OUT}" stroke-width="2.2"/>
+    <g stroke="#7d8e6a" stroke-width="1.4"><path d="M60 28 H140"/></g>
+    <g stroke="#c9d6b8" stroke-width="1.2" opacity=".8"><path d="M56 99 l4 5 l4 -5 l4 5 l4 -5 l4 5 l4 -5 l4 5 l4 -5 l4 5 l4 -5 l4 5 l4 -5 l4 5 l4 -5 l4 5 l4 -5 l4 5 l4 -5 l4 5 l4 -5 l4 5"/></g>
+    <rect x="70" y="46" width="60" height="38" rx="4" fill="#efe6c8" stroke="${OUT}" stroke-width="2"/>
+    <path d="M86 70 C86 58 114 58 114 70 L112 76 L88 76 Z" fill="#fff" stroke="#3e4a36" stroke-width="2"/>
+    <path d="M114 64 C122 64 122 72 113 72" fill="none" stroke="#3e4a36" stroke-width="2"/>
+    <path d="M94 56 q3 -5 0 -9 M102 56 q3 -5 0 -9" fill="none" stroke="#8a9a76" stroke-width="1.6" stroke-linecap="round"/>
+    <rect x="56" y="22" width="88" height="82" fill="url(#teepaeckchen-g)"/>
+  </g>
+</svg>`,
+
+    wartungsblatt: `
+<svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">
+  <g transform="rotate(5 100 60)">
+    <path d="M58 8 L140 8 L144 30 L138 52 L145 78 L139 112 L60 112 L55 84 L61 60 L54 34 Z" fill="#d6d2bd" stroke="${OUT}" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M58 8 L140 8 L144 30 L138 52 L145 78 L139 112 L60 112 L55 84 L61 60 L54 34 Z" fill="#9fb4b8" opacity=".25"/>
+    <text x="66" y="22" font-family="monospace" font-size="8" font-weight="700" fill="#3a4448">VORGANG: ÜBERGABE</text>
+    <text x="66" y="32" font-family="monospace" font-size="7" fill="#7a3a2c">FREIGABE AUSSTEHEND</text>
+    <g fill="#1d2324"><rect x="66" y="40" width="62" height="7"/><rect x="66" y="51" width="44" height="7"/><rect x="66" y="62" width="66" height="7"/><rect x="66" y="73" width="30" height="7"/><rect x="102" y="73" width="26" height="7"/><rect x="66" y="84" width="54" height="7"/></g>
+    <ellipse cx="118" cy="96" rx="20" ry="11" fill="#8fa6aa" opacity=".35"/>
+    <ellipse cx="80" cy="50" rx="16" ry="20" fill="#8fa6aa" opacity=".25"/>
+  </g>
+</svg>`,
+
     riesenwels: `
 <svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">
   <defs><linearGradient id="riesenwels-g" x1="0" y1="0" x2="0" y2="1">

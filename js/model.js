@@ -31,7 +31,9 @@ const FPModel = (() => {
   const ZONE_IDS = C.ZONES.map(z => z.id);
   const BY_ID = {};
   C.ENTRIES.forEach(e => { BY_ID[e.id] = e; });
-  const REGULAR = C.ENTRIES.filter(e => e.cat !== 'anomalie');
+  const REGULAR = C.ENTRIES.filter(e => e.cat !== 'anomalie' && !e.special);
+  // optional Sonderfunde: outside the 16, outside every count and goal
+  const SPECIAL = C.ENTRIES.filter(e => e.special);
   const BOSS_ID = 'riesenwels';
   const TUTORIAL_ID = 'rotauge';
 
@@ -117,8 +119,9 @@ const FPModel = (() => {
   function seen(run, id) { return !!(run.register[id] && run.register[id].count > 0); }
   function hasCat(run, cat) { return REGULAR.some(e => e.cat === cat && seen(run, e.id)); }
   function discoveredCount(run, includeBoss) {
-    return C.ENTRIES.filter(e => (includeBoss || e.cat !== 'anomalie') && seen(run, e.id)).length;
+    return REGULAR.filter(e => seen(run, e.id)).length + (includeBoss && seen(run, BOSS_ID) ? 1 : 0);
   }
+  function specialCount(run) { return SPECIAL.filter(e => seen(run, e.id)).length; }
   function unseenInZone(run, zone) { return REGULAR.filter(e => (e.zones[zone] || 0) > 0 && !seen(run, e.id)); }
 
   /* ═══ WHAT BITES ══════════════════════════════════════════════
@@ -128,7 +131,11 @@ const FPModel = (() => {
      3. After completion, every third catch without a new entry is
         forced to an unseen entry of the chosen spot (if it has one).
      4. Otherwise: zone weight × rarity × unseen bias, with the last
-        two catches excluded in the first run (no instant repeats). */
+        two catches excluded in the first run (no instant repeats).
+     5. Rarely, from the 5th catch on, an optional Sonderfund that
+        has not been found yet takes the place of the ordinary pick.
+        Found once, never again. Worth at least the minimum points,
+        so the twelve-catch guarantee is untouched. */
   const RARITY_W = { gewoehnlich: 1, ungewoehnlich: 0.62, selten: 0.34, legendaer: 0 };
 
   function selectCatch(run, zone, rng) {
@@ -171,7 +178,17 @@ const FPModel = (() => {
     });
     let pick = weightedPick(inZone, weights, rng);
     if (!pick) pick = weightedPick(inZone, inZone.map(e => e.zones[zone] || 0), rng);
+    const special = pickSpecial(run, zone, rng);
+    if (special) return special;
     return pick ? pick.id : TUTORIAL_ID;
+  }
+  const SPECIAL_CHANCE = { run: 0.06, post: 0.18 };
+  function pickSpecial(run, zone, rng) {
+    if (run.catches < 4) return null;
+    const open = SPECIAL.filter(e => (e.zones[zone] || 0) > 0 && !seen(run, e.id));
+    if (!open.length) return null;
+    if (rng.next() >= (run.completed ? SPECIAL_CHANCE.post : SPECIAL_CHANCE.run)) return null;
+    return open[Math.floor(rng.next() * open.length) % open.length].id;
   }
 
   function rollSize(entryId, rng) {
@@ -220,6 +237,7 @@ const FPModel = (() => {
     run.points = Math.max(0, prevPoints + gained + bonus);
 
     const r = run.register[entryId] || { count: 0, first: catchId, best: 0 };
+    const prevBest = r.count > 0 ? r.best : 0;
     r.count += 1;
     if (size > r.best) r.best = size;
     run.register[entryId] = r;
@@ -230,7 +248,9 @@ const FPModel = (() => {
     if (!run.boss.ready && run.points >= TARGET) { run.boss.ready = true; crossed = true; }
 
     return { ok: true, entry: e, isNew, gained, bonus, crossed, isBoss,
-             points: run.points, prevPoints, count: r.count, record: r.best === size && r.count > 1 };
+             points: run.points, prevPoints, count: r.count, prevBest,
+             // a personal record: a repeat fish that beats the previous best, strictly
+             record: e.cat === 'fisch' && r.count > 1 && size > prevBest };
   }
 
   /* ═══ ASSIST ══════════════════════════════════════════════════
@@ -546,8 +566,8 @@ const FPModel = (() => {
   }
 
   return {
-    TARGET, MILESTONES, ZONE_IDS, BY_ID, REGULAR, BOSS_ID, TUTORIAL_ID, TUNE, MIN_POINTS,
-    makeRng, weightedPick, pointsFor, maxCatchesToTarget, newRun, seen, hasCat,
+    TARGET, MILESTONES, ZONE_IDS, BY_ID, REGULAR, SPECIAL, BOSS_ID, TUTORIAL_ID, TUNE, MIN_POINTS,
+    makeRng, weightedPick, pointsFor, maxCatchesToTarget, newRun, seen, hasCat, specialCount,
     discoveredCount, unseenInZone, selectCatch, rollSize, applyCatch, assistLevel,
     Fishing, achievementChecks, unlockAchievements, nextBeat,
   };

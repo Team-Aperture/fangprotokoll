@@ -110,13 +110,25 @@ const FPGame = (() => {
     SC.setReduced(reduced); D.setReduced(reduced);
   }
 
-  function setUI(state) { ui = state; document.body.dataset.state = state; }
+  function setUI(state) {
+    ui = state; document.body.dataset.state = state;
+    if (mode === 'play') UI.goal(goalText());    // the goal line follows every step
+  }
   function setMode(m) { mode = m; document.body.dataset.mode = m; }
 
   function bossMode() { const b = run().boss; return b.ready && b.announced && !b.done; }
   function goalText() {
     const r = run();
-    if (!r.tutorialDone) return C.OBJECTIVES.tutorial;
+    if (!r.tutorialDone) {
+      const O = C.OBJECTIVES.tutorial;
+      switch (ui) {
+        case 'casting': case 'waiting': return O.wait;
+        case 'bite': return O.strike;
+        case 'reeling': return O.reel;
+        case 'landing': case 'reveal': case 'release': return O.land;
+        default: return O.cast;
+      }
+    }
     if (bossMode()) return C.OBJECTIVES.boss;
     if (r.completed) return C.OBJECTIVES.post;
     return C.OBJECTIVES.main;
@@ -210,6 +222,7 @@ const FPGame = (() => {
     UI.showChrome(true, true);
     UI.hud(save);
     UI.goal(goalText());
+    SC.snapLight(lightFor());
     A.setMood(music());
   }
 
@@ -314,6 +327,8 @@ const FPGame = (() => {
     r.lastZone = zone;
     persist();
     nagged = false; biteNag = 0; toggleOn = false; clickHold = false;
+    banterState.casts += 1;
+    brakeUI.reset();
     A.play('cast');
     setUI('casting');
     UI.zones(zone, false);
@@ -376,7 +391,9 @@ const FPGame = (() => {
         SC.splash(t.x, t.y, fishing.boss ? 1.4 : 0.8);
         setUI('waiting');
         UI.status(C.STATUS.waiting);
-        if (!fishing.tutorial && !fishing.boss && rand() < 0.3) D.ambient(pick(r.completed && rand() < 0.5 ? C.LINES.postgame : C.LINES.waiting));
+        if (!fishing.tutorial && !fishing.boss && !banter()) {
+          if (rand() < 0.3) D.ambient(pick(r.completed && rand() < 0.5 ? C.LINES.postgame : C.LINES.waiting));
+        }
         break;
       case 'nibble':
         A.play('nibble'); nibbleT = 1; SC.ripple(t.x, t.y, 0.25);
@@ -390,6 +407,7 @@ const FPGame = (() => {
         UI.status(C.STATUS.bite);
         UI.announce('Biss! Jetzt anschlagen.', true);
         if (fishing.tutorial) D.ambient(C.TUTORIAL.bite, { hold: true });
+        else D.clearAmbient();          // chatter never talks over a bite
         break;
       case 'rebite':
         A.play('bite');
@@ -419,8 +437,9 @@ const FPGame = (() => {
         setUI('reeling');
         UI.reelPanel(true);
         UI.secondary(null);
+        brakeUI.reset();
         refreshReelButton();
-        UI.status(save.settings.reelMode === 'toggle' ? C.STATUS.reelingToggle : C.STATUS.reeling);
+        UI.status(reelStatus());
         UI.announce(e.junk ? 'Etwas Schweres hängt dran. Einholen.' : 'Angebissen. Einholen.');
         if (fishing.tutorial) D.ambient(C.TUTORIAL.reel, { hold: true });
         else if (fishing.boss) D.ambient(C.BOSS.hooked);
@@ -428,22 +447,27 @@ const FPGame = (() => {
         break;
       case 'surgeWarn':
         A.play('warn');
-        UI.warn('warn');
-        UI.status(C.STATUS.warn);
-        UI.announce('Zug kommt. Loslassen!', true);
-        if (fishing.tutorial) D.ambient(C.TUTORIAL.surge, { hold: true });
-        else if (!r.beats.surgeTip) { r.beats.surgeTip = true; D.ambient(C.LINES.surgeTip); }
+        // With the brake on, the banner and status come from syncBrake():
+        // nothing asks the player to let go.
+        if (!fishing.brake) {
+          UI.warn('warn');
+          UI.status(C.STATUS.warn);
+          UI.announce('Zug kommt. Loslassen!', true);
+        }
+        if (fishing.tutorial) D.ambient(fishing.brake ? C.TUTORIAL.surgeBrake : C.TUTORIAL.surge, { hold: true });
+        else if (!r.beats.surgeTip) { r.beats.surgeTip = true; D.ambient(fishing.brake ? C.LINES.surgeTipBrake : C.LINES.surgeTip); }
         break;
       case 'surge':
         A.play('surge');
-        UI.warn('surge');
-        UI.status(C.STATUS.surge);
+        if (!fishing.brake) { UI.warn('surge'); UI.status(C.STATUS.surge); }
         break;
       case 'surgeEnd':
         A.play('surgeEnd');
-        UI.warn(null);
-        UI.status(save.settings.reelMode === 'toggle' ? C.STATUS.reelingToggle : C.STATUS.reeling);
-        UI.announce('Zug vorbei. Weiter einholen.');
+        if (!fishing.brake) {
+          UI.warn(null);
+          UI.status(reelStatus());
+          UI.announce('Zug vorbei. Weiter einholen.');
+        }
         if (fishing.tutorial) D.ambient(C.TUTORIAL.after, { hold: true });
         break;
       case 'setback':
@@ -490,9 +514,10 @@ const FPGame = (() => {
         break;
       case 'phaseStart':
         setUI('reeling');
+        brakeUI.reset();
         refreshReelButton();
-        UI.status(save.settings.reelMode === 'toggle' ? C.STATUS.reelingToggle : C.STATUS.reeling);
-        if (!e.retry) D.ambient(e.phase === 2 ? C.BOSS.phase2 : C.BOSS.phase3);
+        UI.status(reelStatus());
+        if (!e.retry) D.ambient(e.phase === 2 ? (fishing.brake ? C.BOSS.phase2Brake : C.BOSS.phase2) : C.BOSS.phase3);
         if (!e.retry && e.phase === 3) A.play('boss');
         break;
       case 'landing':
@@ -577,6 +602,22 @@ const FPGame = (() => {
     toIdle();
     if (intro.length) D.ambient(intro);
     else if (res.entry.repeat && res.entry.repeat.length && rand() < 0.45) D.ambient(pick(res.entry.repeat));
+    else banter();
+  }
+
+  /* ─── banter: optional, rare, never twice, never over a bite ── */
+  const banterState = { left: [], last: -1, cooldown: 0, casts: 0 };
+  function banter() {
+    const r = run();
+    if (!r.tutorialDone || bossMode() || D.active() || UI.count()) return false;
+    if (banterState.cooldown > 0 || banterState.casts < 2 || rand() >= 0.35) return false;
+    if (!banterState.left.length) {
+      banterState.left = C.BANTER.map((_, i) => i).filter(i => i !== banterState.last);
+    }
+    const i = banterState.left.splice(Math.floor(rand() * banterState.left.length), 1)[0];
+    banterState.last = i; banterState.cooldown = 75; banterState.casts = 0;
+    D.ambient(C.BANTER[i]);
+    return true;
   }
 
   /* ─── the end, and after ───────────────────────────────────── */
@@ -633,8 +674,12 @@ const FPGame = (() => {
     else if (key === 'music') A.setMusic(v);
     else if (key === 'motion') applyMotion();
     else if (key === 'assist') { if (fishing) fishing.setAssist(M.assistLevel(save)); }
-    else if (key === 'brake') { if (fishing) fishing.setBrake(v); }
-    else if (key === 'reelMode') { releaseInputs(); if (REELING.includes(ui)) refreshReelButton(); }
+    else if (key === 'brake') {
+      if (fishing) fishing.setBrake(v);
+      brakeUI.reset(); UI.warn(null);
+      if (REELING.includes(ui)) { refreshReelButton(); UI.status(reelStatus()); }
+    }
+    else if (key === 'reelMode') releaseInputs();
     if (v !== undefined) A.play('ui');
   }
 
@@ -643,14 +688,68 @@ const FPGame = (() => {
     if (save.settings.reelMode === 'toggle') return toggleOn;
     return ptrDown || keyDown || clickHold;
   }
+  /* The one authoritative reset of the reel request. Any interruption
+     (menu, dialog, blur, hidden tab, mode switch, end of a drill) turns
+     reeling OFF, in the model and on the button alike: a toggle shows
+     EINHOLEN: AUS and needs one tap, a hold needs a fresh press. */
   function releaseInputs() {
     ptrDown = keyDown = clickHold = toggleOn = false;
     if (fishing) fishing.setReel(false);
-    UI.held(false);
+    syncReelUI();
+  }
+  function syncReelUI() {
+    if (REELING.includes(ui)) refreshReelButton();
+    UI.held(fishing && REELING.includes(fishing.state) ? fishing.reelInput : false);
+  }
+  function reelStatus() {
+    return save.settings.reelMode === 'toggle' ? C.STATUS.reelingToggle : C.STATUS.reeling;
   }
   function refreshReelButton() {
     const toggle = save.settings.reelMode === 'toggle';
-    UI.primary('reel', toggle ? (toggleOn ? 'EINHOLEN: AN' : 'EINHOLEN: AUS') : 'EINHOLEN', toggle ? 'tippen: an/aus' : 'gedrückt halten', toggle ? toggleOn : null);
+    const on = toggle ? toggleOn : clickHold;
+    const braking = !!(fishing && fishing.braking);
+    let hint = toggle ? 'tippen: an/aus' : (clickHold ? 'nochmal: aus' : 'gedrückt halten');
+    if (braking) hint = 'Bremse gibt Schnur';
+    UI.primary('reel', toggle || clickHold ? (on ? 'EINHOLEN: AN' : 'EINHOLEN: AUS') : 'EINHOLEN', hint, toggle ? toggleOn : null);
+    UI.braking(braking);
+  }
+
+  /* The automatic line brake, told apart from the reel request: the
+     button keeps saying what the player asked for, the banner and the
+     status say that the brake is giving line for now. A short hold
+     keeps the banner from flickering at the edge of ZU STRAFF. */
+  const brakeUI = {
+    on: false, t: 0, revert: 0,
+    reset() { this.on = false; this.t = 0; this.revert = 0; UI.braking(false); },
+  };
+  function syncBrake(dt) {
+    const f = fishing;
+    if (!f || f.state !== 'reeling' || !f.brake) {
+      if (brakeUI.on) { brakeUI.on = false; UI.braking(false); }
+      return;
+    }
+    const active = f.braking || f.warned || f.surging;
+    if (active) brakeUI.t = 0.8; else brakeUI.t = Math.max(0, brakeUI.t - dt);
+    const show = active || brakeUI.t > 0;
+    if (show && !brakeUI.on) {
+      brakeUI.on = true; brakeUI.revert = 0;
+      UI.warn('brake');                         // visual banner; the status line speaks
+      UI.status(C.STATUS.brake);
+      refreshReelButton();
+    } else if (!show && brakeUI.on) {
+      brakeUI.on = false;
+      UI.warn(null);
+      // the status line is a polite live region: this is the one announcement
+      UI.status(reelWanted() ? C.STATUS.brakeOff : C.STATUS.brakeIdle);
+      brakeUI.revert = 3;
+      refreshReelButton();
+    } else if (!show && brakeUI.revert > 0) {
+      brakeUI.revert -= dt;
+      if (brakeUI.revert <= 0) UI.status(reelStatus());
+    } else if (show) {
+      UI.warn('brake');
+      if (UI.braking(!!f.braking)) refreshReelButton();
+    }
   }
 
   /* The primary action. Everything happens on press, not on release,
@@ -664,14 +763,20 @@ const FPGame = (() => {
       case 'casting': case 'waiting': if (fishing) fishing.strike(); break;
       case 'bite': if (fishing) fishing.strike(); break;
       case 'reeling': case 'phaseclear': case 'bossretry':
-        if (save.settings.reelMode === 'toggle') { toggleOn = !toggleOn; refreshReelButton(); A.play('ui'); }
-        else if (src === 'click') clickHold = !clickHold;
+        if (save.settings.reelMode === 'toggle') setReelRequest(!toggleOn);
+        else if (src === 'click') { clickHold = !clickHold; refreshReelButton(); }
         break;
       case 'missed': case 'escaped':
         if (pending) { const fn = pending.fn; pending = null; fn(); }
         break;
       default: break;
     }
+  }
+  function setReelRequest(on) {
+    toggleOn = !!on;
+    if (fishing) fishing.setReel(REELING.includes(fishing.state) && reelWanted());
+    syncReelUI();
+    A.play('ui');
   }
   function primaryUp(src) {
     if (src === 'ptr') ptrDown = false; else if (src === 'key') keyDown = false;
@@ -810,6 +915,7 @@ const FPGame = (() => {
     shadowFlash = Math.max(0, shadowFlash - real * 0.12);
     statusHold = Math.max(0, statusHold - real);
     earlyCooldown = Math.max(0, earlyCooldown - dt);
+    if (!paused) banterState.cooldown = Math.max(0, banterState.cooldown - real);
 
     measureInsets();
     const light = lightFor();
@@ -848,16 +954,18 @@ const FPGame = (() => {
     if (f && REELING.includes(f.state)) {
       UI.meter(f);
       const on = f.reelInput && !f.braking;
-      UI.held(on);
+      UI.held(f.reelInput);                 // what the player asked for
+      syncBrake(UI.count() ? 0 : dt);
       A.reel(on && f.state === 'reeling' && !f.warned && !f.surging && f.zoneOfTension !== 'straff', f.behavior.reel || 0.1, dt);
-    } else A.reel(false, 0, dt);
+    } else { A.reel(false, 0, dt); syncBrake(dt); }
 
     const bounds = { top: insetTop, bottom: window.innerHeight - insetBottomNow };
     if (f && f.state === 'bite' && UI.count() === 0) {
       const p = SC.bobber(); UI.cue('BISS!', 'bite', p.x, p.y, bounds);
     } else if (f && f.state === 'reeling' && (f.warned || f.surging) && UI.count() === 0) {
       const p = SC.fish() || SC.bobber();
-      UI.cue(f.warned ? 'ZUG KOMMT!' : 'ER ZIEHT!', f.warned ? 'warn' : 'surge', p.x, p.y, bounds);
+      if (f.brake) UI.cue('BREMSE GIBT SCHNUR', 'brake', p.x, p.y, bounds);
+      else UI.cue(f.warned ? 'ZUG KOMMT!' : 'ER ZIEHT!', f.warned ? 'warn' : 'surge', p.x, p.y, bounds);
     } else UI.cue(null);
     if (!statusHold && ui === 'idle') UI.status(bossMode() ? C.STATUS.idleBoss : C.STATUS.idle);
   }
@@ -894,6 +1002,21 @@ const FPGame = (() => {
     return Math.max(a, b);
   }
 
+  /* The Fundkiste shows what has been recovered: one of each, in the
+     order found, rebuilt from the register (so a reload shows the same).
+     The find that is still on its way to the crate is not in it yet. */
+  let crateKey = '', crateList = [];
+  function crateContents(r, phase, f) {
+    const flying = (phase === 'reveal' || phase === 'release' || phase === 'landing') && f ? f.entryId : null;
+    const key = r.seq + ':' + (flying || '');
+    if (key !== crateKey) {
+      crateKey = key;
+      crateList = C.ENTRIES.filter(e => e.cat === 'fund' && M.seen(r, e.id) && e.id !== flying)
+        .sort((a, b) => r.register[a.id].first - r.register[b.id].first).map(e => e.id);
+    }
+    return crateList;
+  }
+
   /* What the scene draws, derived from state every frame. */
   function view() {
     const r = run();
@@ -928,6 +1051,7 @@ const FPGame = (() => {
       speaking: D.speaker(),
       drinks: !!r.beats.bonus8 || r.completed,
       bossShadow: shadow,
+      crate: crateContents(r, phase, f),
     };
   }
 
@@ -940,7 +1064,14 @@ const FPGame = (() => {
           mode, ui, dialogue: D.active(), overlay: UI.top(), pending: !!pending,
           fishing: f ? { state: f.state, T: f.T, P: f.P, hi: f.hi, lo: M.TUNE.lo, warned: f.warned, surging: f.surging, phase: f.phase,
             boss: f.boss, tutorial: f.tutorial, overload: f.overload, grace: f.grace, reel: f.reelInput, entryId: f.entryId, zone: f.zone,
-            tension: f.zoneOfTension } : null,
+            tension: f.zoneOfTension, brake: f.brake, braking: f.braking } : null,
+          dom: (() => {
+            const el = UI.el(), btn = el.btnPrimary;
+            return { goal: el.hudGoal.textContent, label: el.primaryLabel.textContent, hint: el.primaryHint.textContent,
+              pressed: btn.getAttribute('aria-pressed'), held: btn.classList.contains('held'), braking: btn.classList.contains('braking'),
+              kind: btn.dataset.kind, warn: el.warn.hidden ? null : el.warnText.textContent, status: el.status.textContent };
+          })(),
+          crate: crateList.slice(),
           run: { points: r.points, catches: r.catches, seq: r.seq, completed: r.completed, boss: Object.assign({}, r.boss),
             tutorialDone: r.tutorialDone, introSeen: r.introSeen, register: Object.keys(r.register).length, beats: Object.assign({}, r.beats),
             assist: Object.assign({}, r.assist) },
