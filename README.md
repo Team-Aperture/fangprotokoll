@@ -533,11 +533,11 @@ Stand dieses Branches, ausgeführt in einem Linux-Container mit Node und
 Chromium (Playwright). Es gibt **noch keinen menschlichen Testlauf**; alles
 hier ist automatisch.
 
-**`tests/run.js`: 58 bestanden, 0 fehlgeschlagen.** Darunter:
+**`tests/run.js`: 67 bestanden, 0 fehlgeschlagen.** Darunter:
 
 * Fangpunkte: 10.000 nach spätestens 12 Fängen, rechnerisch und in 5.000
   gesetzten Läufen mit zufälligen Stellen (gemessen: 11 bis 12 Fänge, im
-  Mittel 11,96). 11 Mindestfänge reichen nachweislich nicht, die Grenze ist
+  Mittel 11,95). 11 Mindestfänge reichen nachweislich nicht, die Grenze ist
   also echt. Die Schwelle löst genau einmal aus, nie gibt es negative Punkte.
 * Abwechslung: erster Fang immer das Rotauge, Fang 2 ein Fundstück, Fang 3
   ein neuer Fisch, im ersten Durchlauf nie derselbe Eintrag zweimal
@@ -563,26 +563,43 @@ hier ist automatisch.
   Namen in Inhalt und sichtbaren Oberflächentexten.
 * Zieldaten: Wert verschleiert und zurückzugewinnen, Hin- und Rückweg des
   Betreiberwerkzeugs, kein Klartext in `js/`, `css/` oder `index.html`.
+* Feinschliff nach dem Betatest: Sonderfunde außerhalb der 16 und aller
+  Zählungen und Erfolge; nie unter den ersten vier Fängen, höchstens einmal,
+  12-Fang-Garantie bleibt (3.000 Läufe; in 783 davon taucht im ersten
+  Durchlauf ein Sonderfund auf); nach dem Abschluss beide erreichbar.
+  Persönlicher Rekord nur bei echtem Übertreffen (gleich, kleiner, Erstfang
+  und Fundstücke: nein; keine Extrapunkte). Gesperrte Erfolgshinweise ohne
+  Objektnamen, Erfolgs-IDs unverändert. Lernziel-Texte. Wartungsblatt nur mit
+  der freigegebenen Zeile. Bremstexte fordern nie zum Loslassen auf. Alte
+  Stände laden unverändert, neue mit Sonderfund bleiben erhalten.
 
-**`tests/e2e.js`: 14 bestanden, 0 fehlgeschlagen** (Chromium 158, headless,
+**`tests/e2e.js`: 17 bestanden, 0 fehlgeschlagen** (Chromium 158, headless,
 Spieltempo im Test fünffach; die Dauer ist Echtzeit des Testlaufs):
 
 | Szenario | Größe | Eingabe | Dauer |
 | --- | --- | --- | --- |
-| Vollständiger Durchlauf bis zum Fangbescheid, mit verpasstem Biss | 390 × 844 | Maus, Halten | 75,0 s |
-| Vollständiger Durchlauf | 360 × 640 | Tastatur, Leertaste halten | 64,1 s |
-| Vollständiger Durchlauf | 1280 × 720 | Maus, Einholen: Umschalten | 75,9 s |
-| Vollständiger Durchlauf, weniger Bewegung | 844 × 390 quer | Touch (CDP) | 66,8 s |
-| Kurzlauf mit allen Overlays | 1920 × 1080 | Maus | 17,6 s |
-| Kurzlauf mit allen Overlays | 820 × 1180 Tablet | Touch | 13,5 s |
+| Vollständiger Durchlauf bis zum Fangbescheid, mit verpasstem Biss | 390 × 844 | Maus, Halten | 74,9 s |
+| Vollständiger Durchlauf | 360 × 640 | Tastatur, Leertaste halten | 65,5 s |
+| Vollständiger Durchlauf | 1280 × 720 | Maus, Einholen: Umschalten | 77,1 s |
+| Vollständiger Durchlauf, weniger Bewegung | 844 × 390 quer | Touch (CDP) | 65,1 s |
+| Kurzlauf mit allen Overlays | 1920 × 1080 | Maus | 17,4 s |
+| Kurzlauf mit allen Overlays | 820 × 1180 Tablet | Touch | 13,8 s |
 | Kurzlauf mit allen Overlays | 640 × 360 quer | Maus | 9,6 s |
-| Neuladen mitten im Drill: nichts doppelt, nichts verloren | 390 × 844 | Maus | 12,4 s |
-| Menü im Drill friert alles ein; Fokus kehrt zurück; verborgener Tab hält an | 1280 × 720 | Maus und Tastatur | 4,8 s |
-| Finale: Neuladen im Riesenwels setzt am Abschnitt fort | 390 × 844 | Maus | 74,0 s |
-| Finale: Festhalten bei den Wellen kostet nur den Abschnitt, Hilfe wird angenommen | 1280 × 720 | Maus | 80,5 s |
-| Nach dem Abschluss: Hauptmenü, Fangbescheid erneut, Neues Protokoll behält Zieldaten | 390 × 844 | Maus | 74,3 s |
+| Neuladen mitten im Drill: nichts doppelt, nichts verloren | 390 × 844 | Maus | 12,1 s |
+| Menü im Drill friert alles ein; Fokus kehrt zurück; verborgener Tab hält an | 1280 × 720 | Maus und Tastatur | 5,0 s |
+| Finale: Neuladen im Riesenwels setzt am Abschnitt fort | 390 × 844 | Maus | 71,8 s |
+| Finale: Festhalten bei den Wellen kostet nur den Abschnitt, Hilfe wird angenommen | 1280 × 720 | Maus | 81,3 s |
+| Nach dem Abschluss: Hauptmenü, Fangbescheid erneut, Neues Protokoll behält Zieldaten | 390 × 844 | Maus | 81,1 s |
 | Speicher beschädigt oder nicht verfügbar: klarer Hinweis, Spiel läuft | 390 × 844 | Maus | 8,6 s |
-| Tastatur: Fokus, Esc, Kurztasten, Dialoge schließen sauber | 1280 × 720 | Tastatur | 2,3 s |
+| **Neu:** Einholen umschalten: Menü→Erfolge, Register, Hilfe, verborgener Tab, Fensterwechsel, Moduswechsel, Halten über das Menü, pointercancel — danach immer AUS, ein Tippen wieder AN, Fang zählt genau einmal | 1280 × 720 | Maus und Tastatur | 10,6 s |
+| **Neu:** Lernziele je Schritt (auch nach einem Dialog), Register-Kopfzeile, Fundkiste nach Fund und Neuladen, Sonderfund-Reiter, Rekordabzeichen (neu ja, gleich nein) | 390 × 844 | Maus | 12,2 s |
+| **Neu:** Leinenbremse: Leiste, Status und Knopf beim Bremsen, „gelöst“ danach; ohne Bremse wieder ZUG KOMMT — LOSLASSEN! (Spieltempo zweifach) | 1280 × 720 | Maus | 24,0 s |
+| Tastatur: Fokus, Esc, Kurztasten, Dialoge schließen sauber | 1280 × 720 | Tastatur | 2,5 s |
+
+Der Regressionstest für den gemeldeten Umschaltfehler wurde gegengeprüft:
+mit der alten `releaseInputs()` schlägt er genau mit dem beschriebenen
+Zustand fehl (Knopf „EINHOLEN: AN“, `aria-pressed="true"`, Rolle steht),
+mit der Korrektur besteht er.
 
 In jedem Zustand jedes Szenarios wird außerdem geprüft: keine
 Konsolenfehler (außer den erwarteten 404 der leeren Musikplätze), kein
@@ -597,6 +614,11 @@ Fangkarte, zu kleine Schaltflächen im Querformat, HUD-Überschneidung auf
 
 Ehrlich aufgezählt; diese Punkte braucht der Betatest:
 
+* **Der Feinschliff ist nur automatisch geprüft.** Ob die Gespräche beim
+  Warten selten genug, die Sonderfunde selten genug und die Fundkiste auf
+  einem echten Telefon gut erkennbar sind, muss ein Mensch beurteilen.
+  Bildschirmleser-Ausgabe der Bremsmeldungen ist nur im Code (eine höfliche
+  Live-Region, Leiste dann `aria-hidden`) geprüft, nicht mit VoiceOver/NVDA.
 * **Kein Mensch hat das Spiel bisher gespielt.** Spieldauer (Ziel 15–25
   Minuten) und Schwierigkeit (Ziel 1,5–2,0) sind aus dem Modell abgeleitet,
   nicht gemessen. Ein Testbot schafft den ganzen Lauf in etwa 5–6 Minuten
