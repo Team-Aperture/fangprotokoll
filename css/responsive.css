@@ -1,7 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════
    FANGPROTOKOLL — KLEINE UND FLACHE BILDSCHIRME, WENIGER BEWEGUNG
    Mobile first in practice: every layout below was checked at
-   360×640, 390×844, tablet, 1280×720, 1920×1080 and in landscape.
+   360×640, 390×844, tablet, 1280×720, 1920×1080 and in landscape
+   (844×390, 640×360); the catch card also at 320×568 and 568×320.
    ═══════════════════════════════════════════════════════════════ */
 
 /* Narrow phones: the score needs the room, so the FANGPUNKTE label
@@ -69,14 +70,56 @@
   .dlg-text { font-size: 14px; }
   .dlg-sub { font-size: 12px; }
   .dlg-actions { grid-column: auto; flex-direction: column; }
-  .reveal-card { width: min(720px, 100%); display: grid; grid-template-columns: 200px 1fr; gap: 0 14px; text-align: left; padding-top: 14px; }
-  .reveal-card > .reveal-badges { grid-column: 1 / -1; justify-content: flex-start; }
-  .reveal-card > .reveal-art { grid-row: span 6; height: 120px; }
-  .reveal-stats { margin: 6px 0; }
+  /* the catch card lies on its side: picture and measurements left, text right */
+  .reveal-card { width: min(760px, 100%); text-align: left; padding: 12px 14px; }
+  .reveal-body { grid-template-columns: clamp(150px, 26vw, 200px) minmax(0, 1fr); column-gap: 14px; align-items: start; }
+  .reveal-badges { grid-column: 1 / -1; justify-content: flex-start; margin-bottom: 4px; }
+  .reveal-side, .reveal-main { display: block; order: 2; min-width: 0; }
+  .reveal-art { height: clamp(84px, 30vh, 130px); margin: 0 0 4px; }
+  .reveal-card.legend .reveal-art { height: clamp(96px, 34vh, 150px); }
+  .reveal-stats { display: block; margin: 0; }
+  .reveal-stats div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 2px 6px; }
+  .reveal-stats div + div { border-top: 0; }
+  .reveal-stats dd { font-size: 13px; }
   .reveal-name { font-size: 22px; }
+  .reveal-latin { font-size: 13px; }
+  .reveal-bonus, .reveal-record { font-size: 12px; padding: 3px 6px; margin: 4px 0 0; }
+  .reveal-system { font-size: 12px; line-height: 1.4; margin: 4px 0; }
+  .reveal-desc { font-size: 14px; line-height: 1.4; }
+  .reveal-btn { min-height: 46px; margin-top: 8px; }
   .title-card { gap: 4px; }
   .title-logo { width: min(100%, calc(32vh * 3.15)); }
   .title-actions { margin-top: 6px; display: grid; grid-template-columns: 1fr 1fr; width: min(560px, 100%); }
+}
+
+/* Low but upright screens (small phones, short windows): on the catch card
+   the picture gives way to the text, so that it fits without scrolling. */
+@media (min-height: 481px) and (max-height: 700px) {
+  .reveal-art { height: clamp(90px, 17vh, 150px); }
+  .reveal-card.legend .reveal-art { height: clamp(110px, 22vh, 190px); }
+  .reveal-stats { margin: 6px 0; }
+  .reveal-stats div { padding: 4px; }
+  .reveal-bonus, .reveal-record { padding: 4px 6px; margin-bottom: 6px; }
+  .reveal-desc { line-height: 1.4; }
+}
+@media (min-height: 481px) and (max-height: 700px) and (max-width: 560px) {
+  .reveal-system { font-size: 12px; line-height: 1.4; }
+}
+/* the smallest phones still in use (320 wide): a little less picture again */
+@media (min-height: 481px) and (max-height: 600px) and (max-width: 340px) {
+  .reveal-art { height: clamp(76px, 13.5vh, 150px); }
+  .reveal-card.legend .reveal-art { height: clamp(96px, 18vh, 190px); }
+  .reveal-name { font-size: 24px; }
+}
+
+/* Very flat screens (a small phone lying down, 320 high): every pixel counts. */
+@media (max-height: 340px) {
+  .reveal-card { padding: 8px 12px; }
+  .reveal-badges { margin-bottom: 2px; }
+  .reveal-art { height: clamp(72px, 26vh, 130px); }
+  .reveal-card.legend .reveal-art { height: clamp(80px, 28vh, 150px); }
+  .reveal-name { font-size: 20px; }
+  .reveal-btn { min-height: 44px; margin-top: 6px; }
 }
 
 @media (min-width: 900px) and (min-height: 600px) {

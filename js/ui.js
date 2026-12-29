@@ -35,7 +35,7 @@ const FPUI = (() => {
      'btnPrimary', 'primaryLabel', 'primaryHint', 'btnSecondary', 'zoneLayer', 'cue', 'cueText', 'toasts',
      'liveRegion', 'liveAlert', 'title', 'titleActions', 'storageNote', 'menuList', 'registerLead', 'registerTabs',
      'registerGrid', 'registerDetail', 'helpBody', 'settingsList', 'achList', 'confirmTitle', 'confirmText',
-     'confirmNo', 'confirmYes', 'aidText', 'aidNo', 'aidYes', 'revealCard', 'revealNew', 'revealCat', 'revealRarity',
+     'confirmNo', 'confirmYes', 'aidText', 'aidNo', 'aidYes', 'revealCard', 'revealBody', 'revealNew', 'revealCat', 'revealRarity',
      'revealArt', 'revealName', 'revealLatin', 'revealSize', 'revealPoints', 'revealCount', 'revealBonus', 'revealRecord',
      'revealSystem', 'revealDesc', 'revealBtn', 'resTable', 'resNote', 'zieldatenBox', 'zdValue', 'zdHint',
      'resContinue', 'resCopy', 'resMenu', 'pausedResume'].forEach(id => { el[id] = $(id); });
@@ -45,6 +45,17 @@ const FPUI = (() => {
       if (ov) close(ov.id);
     }));
     document.addEventListener('keydown', trapTab, true);
+
+    // the catch card: if its text is longer than the screen, it scrolls
+    // under a button that stays put
+    el.revealBody.addEventListener('scroll', revealFit, { passive: true });
+    window.addEventListener('resize', () => { if (!$('reveal').hidden) revealFit(); });
+    $('reveal').addEventListener('keydown', (ev) => {
+      const b = el.revealBody;
+      if (b.scrollHeight - b.clientHeight < 2) return;
+      const step = { ArrowDown: 48, ArrowUp: -48, PageDown: b.clientHeight * 0.8, PageUp: -b.clientHeight * 0.8, Home: -1e6, End: 1e6 }[ev.key];
+      if (step) { b.scrollTop += step; ev.preventDefault(); }
+    });
   }
 
   /* ═══ OVERLAY STACK ═══════════════════════════════════════════ */
@@ -536,6 +547,16 @@ const FPUI = (() => {
   }
 
   /* ═══ REVEAL ══════════════════════════════════════════════════ */
+  /* Marks the card while text is still waiting below the fold. */
+  function revealFit() {
+    const b = el.revealBody;
+    const rest = b.scrollHeight - b.clientHeight - b.scrollTop;
+    el.revealCard.classList.toggle('more', rest > 2);
+    // a text that scrolls can be reached and moved with the keyboard
+    if (b.scrollHeight - b.clientHeight > 2) { b.tabIndex = 0; b.setAttribute('role', 'group'); b.setAttribute('aria-label', 'Angaben zum Fang'); }
+    else { b.removeAttribute('tabindex'); b.removeAttribute('role'); b.removeAttribute('aria-label'); }
+  }
+
   function reveal(res, size, onBtn) {
     const e = res.entry;
     const rar = C.RARITY[e.rarity];
@@ -564,6 +585,8 @@ const FPUI = (() => {
     el.revealBtn.textContent = e.cat === 'fund' ? 'IN DIE FUNDKISTE' : 'FREILASSEN';
     el.revealBtn.onclick = () => { el.revealBtn.onclick = null; close('reveal'); onBtn(); };
     open('reveal', { focus: 'revealBtn', onEscape: () => el.revealBtn.onclick && el.revealBtn.onclick() });
+    el.revealBody.scrollTop = 0;
+    revealFit();
     announce((res.isNew ? 'Neu registriert: ' : 'Registriert: ') + e.name + '. ' + cm(size) + '. Plus ' + res.gained + ' Fangpunkte' +
       (res.bonus ? ', Protokollzuschlag plus ' + res.bonus : '') + '. Stand ' + res.points + '.' +
       (res.record ? ' Neuer persönlicher Rekord, vorher ' + cm(res.prevBest) + '.' : ''));

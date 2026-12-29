@@ -127,7 +127,7 @@
   <div class="title" id="title" hidden>
     <div class="title-card">
       <h1 class="title-logo"><img src="assets/logo.png" width="1200" height="381" alt="Die Kalibrierungsanlage: Fangprotokoll" decoding="async"></h1>
-      <p class="title-tag">Außenbereich 4 // Ehemaliges Kühlbecken // Ein Zusatzprotokoll</p>
+      <p class="title-tag"><span>Außenbereich 4</span> <span>// Ehemaliges Kühlbecken</span> <span>// Ein Zusatzprotokoll</span></p>
       <div class="title-actions" id="titleActions"></div>
       <p class="title-note hidden" id="storageNote">Dieser Browser speichert nichts. Der Fortschritt bleibt nur bis zum Neuladen erhalten.</p>
       <p class="title-foot">Team_Aperture</p>
@@ -227,23 +227,30 @@
   <!-- CATCH REVEAL -->
   <div class="overlay overlay-reveal" id="reveal" role="dialog" aria-modal="true" aria-labelledby="revealName" hidden>
     <div class="sheet reveal-card" id="revealCard">
-      <div class="reveal-badges">
-        <span class="badge badge-new" id="revealNew" hidden>★ NEU REGISTRIERT</span>
-        <span class="badge" id="revealCat">FISCH</span>
-        <span class="badge" id="revealRarity">● GEWÖHNLICH</span>
+      <!-- on a very small screen this part may scroll; the button below never does -->
+      <div class="reveal-body" id="revealBody">
+        <div class="reveal-badges">
+          <span class="badge badge-new" id="revealNew" hidden>★ NEU REGISTRIERT</span>
+          <span class="badge" id="revealCat">FISCH</span>
+          <span class="badge" id="revealRarity">● GEWÖHNLICH</span>
+        </div>
+        <div class="reveal-side">
+          <div class="reveal-art" id="revealArt"></div>
+          <dl class="reveal-stats">
+            <div><dt>MASS</dt><dd id="revealSize">—</dd></div>
+            <div><dt>FANGPUNKTE</dt><dd id="revealPoints">+700</dd></div>
+            <div><dt>IM REGISTER</dt><dd id="revealCount">1×</dd></div>
+          </dl>
+        </div>
+        <div class="reveal-main">
+          <h2 class="reveal-name" id="revealName">Rotauge</h2>
+          <p class="reveal-latin" id="revealLatin"></p>
+          <p class="reveal-bonus" id="revealBonus" hidden></p>
+          <p class="reveal-record" id="revealRecord" hidden></p>
+          <p class="reveal-system" id="revealSystem"></p>
+          <p class="reveal-desc" id="revealDesc"></p>
+        </div>
       </div>
-      <div class="reveal-art" id="revealArt"></div>
-      <h2 class="reveal-name" id="revealName">Rotauge</h2>
-      <p class="reveal-latin" id="revealLatin"></p>
-      <dl class="reveal-stats">
-        <div><dt>MASS</dt><dd id="revealSize">—</dd></div>
-        <div><dt>FANGPUNKTE</dt><dd id="revealPoints">+700</dd></div>
-        <div><dt>IM REGISTER</dt><dd id="revealCount">1×</dd></div>
-      </dl>
-      <p class="reveal-bonus" id="revealBonus" hidden></p>
-      <p class="reveal-record" id="revealRecord" hidden></p>
-      <p class="reveal-system" id="revealSystem"></p>
-      <p class="reveal-desc" id="revealDesc"></p>
       <button class="ka-btn go reveal-btn" id="revealBtn" type="button">FREILASSEN</button>
     </div>
   </div>

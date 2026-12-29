@@ -69,7 +69,7 @@ um Kopf und Kragen, und V-TGM sagt kurze, trockene Dinge auf Englisch (mit
 deutschem Untertitel). Damit keine Pointe verloren geht, gilt:
 
 * **Ein neuer Fang wird besprochen.** Nach der Fangkarte folgt ein kurzes
-  Gespräch als Szene (zwei bis fünf Zeilen, WEITER führt hindurch,
+  Gespräch als Szene (drei bis fünf Zeilen, WEITER führt hindurch,
   ÜBERSPRINGEN beendet es). Es kommt immer vollständig an. Steht zugleich eine
   Wegmarke an, schließt sie direkt an.
 * **Bemerkungen beim Angeln** (beim Warten, nach einer Wiederholung, beim
@@ -85,7 +85,12 @@ deutschem Untertitel). Damit keine Pointe verloren geht, gilt:
   gibt nichts zu tun und nichts zu verpassen.
 * **Die Anlage kommentiert, was man tut:** einen Anschlag ohne Fisch, einen
   verpassten Biss, einen zurückgeholten Wurf, unentschlossenes Wechseln der
-  Stelle. Selten, nie zweimal hintereinander dasselbe.
+  Stelle. Selten, nie zweimal hintereinander dasselbe. Genau einmal je
+  Sitzung erwähnt sie außerdem, dass man ein Gespräch übersprungen, die
+  Hilfe geschlossen oder das Spiel pausiert hat.
+* **Jede Zeile hat einen leisen Ton**, je Sprecher einen anderen (R-3MI
+  hell, V-TGM tief, die Anlage ein Terminal-Piepen). Er folgt dem
+  Geräuschschalter.
 * V-TGM bleibt so wortkarg wie in den anderen Protokollen. Ihre kurzen Sätze
   sind Antworten: Die Zeile davor trägt den Aufbau. Eine Bemerkung, die mit
   einem Zwei-Wort-Satz ins Leere beginnt, gibt es nicht mehr (ein Test prüft
@@ -638,6 +643,7 @@ angesehen. Gefunden und behoben:
 | Harte waagerechte Kante am Ende der Wasserspiegelung | Sichtbarer Streifen quer durchs Becken | Spiegelung läuft weich aus |
 | Glühwürmchen bewegten sich trotz „reduzierter Bewegung“ | Einstellung nicht ganz eingehalten | Stehen still und leuchten ruhig |
 | Thermoskanne stand in der Fundkiste | Überlappung | Steht auf der Seite, zu der V-TGM schaut |
+| **Fangkarte im Querformat und auf kleinen Telefonen**: Mit den längeren Texten passte die Karte nicht mehr auf den Bildschirm; der Knopf FREILASSEN lag unter dem Rand und war nur durch Scrollen der Karte zu erreichen | Auf 640 × 360 bei allen 53 Einträgen, auf 844 × 390 und 360 × 640 bei den längeren. Gefunden hat es der Durchlauf mit Touch im Querformat | Die Karte ist jetzt zweigeteilt: Der Text darf scrollen, der Knopf steht fest darunter. Im Querformat stehen Bild und Messwerte links, der Text rechts; auf niedrigen Bildschirmen weicht das Bild dem Text. Gemessen: in allen acht geprüften Größen ist der Knopf bei jedem Eintrag sichtbar, und die normale Karte passt ohne Scrollen |
 | Schrift im Bild (Schilder, Formulare) hing von der Geräteschrift ab | Text lief beim Wartungsblatt über den Rand | Feste Textbreiten in allen Bildern |
 | Schriftabfrage in jedem Bild der Szene (`getComputedStyle`), toter Code an drei Stellen | unnötige Arbeit | einmal gelesen bzw. entfernt |
 
@@ -668,45 +674,57 @@ Chromium (Playwright). Die Rückmeldungen aus dem Betatest sind eingearbeitet;
 **der jetzige Stand mit 50 Einträgen und neuen Dialogen ist bisher nur
 automatisch geprüft** und noch von keinem Menschen gespielt worden.
 
-**`tests/run.js`: 67 bestanden, 0 fehlgeschlagen.** Darunter:
+**`tests/run.js`: 71 bestanden, 0 fehlgeschlagen.** Darunter:
 
 * Fangpunkte: 10.000 nach spätestens 12 Fängen, rechnerisch und in 5.000
-  gesetzten Läufen mit zufälligen Stellen (gemessen: 11 bis 12 Fänge, im
-  Mittel 11,95). 11 Mindestfänge reichen nachweislich nicht, die Grenze ist
+  gesetzten Läufen mit zufälligen Stellen (gemessen: 10 bis 12 Fänge, im
+  Mittel 11,78). 11 Mindestfänge reichen nachweislich nicht, die Grenze ist
   also echt. Die Schwelle löst genau einmal aus, nie gibt es negative Punkte.
 * Abwechslung: erster Fang immer das Rotauge, Fang 2 ein Fundstück, Fang 3
   ein neuer Fisch, im ersten Durchlauf nie derselbe Eintrag zweimal
-  hintereinander; jeder Eintrag kommt an mindestens einer Stelle tatsächlich
-  vor. Nach dem Abschluss ist das ganze Register in höchstens 25 weiteren
-  Fängen erreichbar (Stellenhinweis befolgt, 500 Läufe).
+  hintereinander; jeder der 50 Einträge kommt an mindestens einer Stelle
+  tatsächlich vor. Wartende Einträge: der rechte Stiefel erst nach dem
+  linken, der Jungwels erst nach dem Abschluss. Wer nach dem Abschluss dem
+  Stellenhinweis folgt, füllt das restliche Register in im Mittel 46,4 und
+  höchstens 56 weiteren Fängen (500 Läufe; es fehlen dann rund 39 Einträge,
+  also ist fast jeder Fang neu).
 * Genau einmal: derselbe Fang zweimal übergeben, veraltete oder
   übersprungene Fang-IDs, Erfolge, Meilensteinzuschläge.
 * Drill-Zustandsmaschine: nur gültige Übergänge, Wartezeit 2 bis 5 s (nie
-  über 7 s), Einführungsbiss unverlierbar, jeder starke Zug mindestens 1,5 s
-  vorher angekündigt, Überlastung mit Schonfrist, Dauerhalten führt nur zu
-  Rückschritten. Mit Leinenbremse oder Hilfestufe 2 landet auch ein spät
-  reagierender Spieler jeden Fang.
+  über 7 s, auch wenn eine Bemerkung den Biss aufhält), Einführungsbiss
+  unverlierbar, jeder starke Zug mindestens 1,5 s vorher angekündigt,
+  Überlastung mit Schonfrist, Dauerhalten führt nur zu Rückschritten. Mit
+  Leinenbremse oder Hilfestufe 2 landet auch ein spät reagierender Spieler
+  jeden Fang.
 * Riesenwels: drei Abschnitte, ein aufmerksamer Spieler braucht etwa 50 s
   Drill; ein Fehlschlag wiederholt nur den Abschnitt; Kontrollpunkte
   überleben Speichern und Laden; mit Hilfe schafft auch Dauerhalten den
   Wels.
 * Speicherung: leer, nicht verfügbar, unlesbar, scheitert beim Schreiben,
   alte und teilweise Stände, Neues Protokoll gegenüber Alles löschen,
-  eigener Speicherschlüssel.
+  eigener Speicherschlüssel. Stände aus der Zeit mit 16 Einträgen laden
+  vollständig: nichts geht verloren, die neuen Plätze sind offen.
+* Erfolge: alle 15 in einem Lauf samt Nachspiel erreichbar, keine zwei
+  schließen sich aus, jeder wird genau einmal vergeben; gesperrte
+  Überraschungserfolge nennen das Objekt nicht.
 * Inhalt und Kanon: V-TGM spricht Englisch und hat immer deutsche
   Untertitel, nur bekannte Sprecher, keine verbotenen Begriffe oder falschen
   Namen in Inhalt und sichtbaren Oberflächentexten.
+* Gespräche: Jeder der 50 Einträge hat ein Erstfang-Gespräch aus mindestens
+  drei Zeilen und drei Bemerkungen für Wiederholungen von mindestens zwei
+  Sprechern. Keine Bemerkung beginnt mit einem Fragment: Eine einzelne Zeile
+  hat mindestens fünf Wörter, die erste Zeile eines Wortwechsels mindestens
+  drei. Es gibt genug Wortwechsel aus höchstens zwei Zeilen für die kurze
+  Wartezeit.
 * Zieldaten: Wert verschleiert und zurückzugewinnen, Hin- und Rückweg des
   Betreiberwerkzeugs, kein Klartext in `js/`, `css/` oder `index.html`.
-* Feinschliff nach dem Betatest: Sonderfunde außerhalb der 16 und aller
-  Zählungen und Erfolge; nie unter den ersten vier Fängen, höchstens einmal,
-  12-Fang-Garantie bleibt (3.000 Läufe; in 783 davon taucht im ersten
-  Durchlauf ein Sonderfund auf); nach dem Abschluss beide erreichbar.
-  Persönlicher Rekord nur bei echtem Übertreffen (gleich, kleiner, Erstfang
-  und Fundstücke: nein; keine Extrapunkte). Gesperrte Erfolgshinweise ohne
-  Objektnamen, Erfolgs-IDs unverändert. Lernziel-Texte. Wartungsblatt nur mit
-  der freigegebenen Zeile. Bremstexte fordern nie zum Loslassen auf. Alte
-  Stände laden unverändert, neue mit Sonderfund bleiben erhalten.
+* Sonderfunde: außerhalb der 50 und aller Zählungen und Erfolge; nie unter
+  den ersten vier Fängen, höchstens einmal, 12-Fang-Garantie bleibt (3.000
+  Läufe; in 793 davon taucht im ersten Durchlauf ein Sonderfund auf); nach
+  dem Abschluss beide erreichbar. Persönlicher Rekord nur bei echtem
+  Übertreffen (gleich, kleiner, Erstfang und Fundstücke: nein; keine
+  Extrapunkte). Wartungsblatt nur mit der freigegebenen Zeile. Bremstexte
+  fordern nie zum Loslassen auf.
 
 **`tests/e2e.js`: 17 bestanden, 0 fehlgeschlagen** (Chromium 158, headless,
 Spieltempo im Test fünffach; die Dauer ist Echtzeit des Testlaufs):

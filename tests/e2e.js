@@ -119,6 +119,17 @@ async function layoutChecks(page, where) {
         if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.hudClash = (parts[i].id || parts[i].className) + ' / ' + (parts[j].id || parts[j].className);
       }
     }
+    // the catch card: its button must be on screen without scrolling
+    // (the card slides in by a few pixels; measured where it comes to rest)
+    const rv = document.getElementById('reveal');
+    if (rv && !rv.hidden) {
+      const card = document.getElementById('revealCard'), btn = document.getElementById('revealBtn');
+      const dy = new DOMMatrixReadOnly(getComputedStyle(card).transform).m42 || 0;
+      const c = card.getBoundingClientRect(), b = btn.getBoundingClientRect();
+      if (b.top - dy < 0 || b.bottom - dy > window.innerHeight + 0.5 || b.bottom > c.bottom + 1 || b.top < c.top - 1) {
+        out.revealBtn = 'button ' + Math.round(b.top - dy) + '–' + Math.round(b.bottom - dy) + ', card ' + Math.round(c.top - dy) + '–' + Math.round(c.bottom - dy) + ', screen ' + window.innerHeight;
+      }
+    }
     const z = FPZieldaten.reveal();
     const done = window.__fp.snapshot().perm.zieldaten;
     if (!done && z && document.documentElement.outerHTML.indexOf(z) >= 0) out.leak = true;
@@ -129,6 +140,7 @@ async function layoutChecks(page, where) {
   check(!r.overlap, where + ': dialogue overlaps the controls');
   check(!r.leak, where + ': Zieldaten in the page before completion');
   check(!r.hudClash, where + ': HUD texts overlap: ' + r.hudClash);
+  check(!r.revealBtn, where + ': the catch card hides its button (' + r.revealBtn + ')');
 }
 
 /* ─── input drivers ─────────────────────────────────────────── */
@@ -774,6 +786,73 @@ const SCENARIOS = [
     check((await snap(page)).canon === 0, 'canon guard logged lines');
     check(!errors.length, 'console: ' + errors.join(' | '));
     await ctx.close();
+  }, 'quick'],
+
+  ['Fangkarte: bei jedem Eintrag und in jeder Größe bleibt der Knopf erreichbar', async (b, base) => {
+    // [width, height, the plain card must fit without scrolling]
+    const SIZES = [[390, 844, true], [360, 640, true], [844, 390, true], [640, 360, true], [1280, 720, true], [1366, 650, true], [320, 568, true], [568, 320, true]];
+    for (const [w, h, mustFit] of SIZES) {
+      const { page, errors, ctx } = await newPage(b, base, { viewport: { width: w, height: h }, touch: true });
+      const tag = w + '×' + h;
+      await page.click('#titleStart');
+      await page.waitForFunction(() => document.body.dataset.mode === 'play');
+      const res = await page.evaluate(async () => {
+        const out = [];
+        const variants = { plain: [0, false], zuschlag: [600, false], both: [600, true] };
+        for (const e of FPContent.ENTRIES) for (const v in variants) {
+          FPUI.reveal({ entry: e, isNew: true, gained: 900, bonus: variants[v][0], points: 9900, count: 3, record: variants[v][1], prevBest: 41 }, e.size[1], () => {});
+          document.getAnimations().forEach(a => { try { a.finish(); } catch (_) {} });
+          await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const card = document.getElementById('revealCard'), body = document.getElementById('revealBody');
+          const b = document.getElementById('revealBtn').getBoundingClientRect(), c = card.getBoundingClientRect();
+          out.push({ id: e.id, v, scroll: body.scrollHeight - body.clientHeight, more: card.classList.contains('more'),
+            wide: body.scrollWidth > body.clientWidth + 1,
+            btn: b.height >= 43.5 && b.top >= 0 && b.bottom <= window.innerHeight + 0.5 && b.top >= c.top - 1 && b.bottom <= c.bottom + 1 && c.top >= -0.5 && c.bottom <= window.innerHeight + 0.5 });
+          FPUI.close('reveal');
+        }
+        return out;
+      });
+      check(res.length === 53 * 3, tag + ': measured ' + res.length + ' cards');
+      const hidden = res.filter(r => !r.btn);
+      check(!hidden.length, tag + ': button out of reach for ' + hidden.length + ' cards, e.g. ' + hidden.slice(0, 4).map(r => r.id + '/' + r.v).join(', '));
+      check(!res.some(r => r.wide), tag + ': a card overflows sideways');
+      const wrongHint = res.filter(r => (r.scroll > 2) !== r.more);
+      check(!wrongHint.length, tag + ': the hint "more below" is wrong for ' + wrongHint.slice(0, 4).map(r => r.id + '/' + r.v).join(', '));
+      if (mustFit) {
+        const sc = res.filter(r => r.v === 'plain' && r.scroll > 2);
+        check(!sc.length, tag + ': the plain card has to scroll for ' + sc.map(r => r.id + ' ' + r.scroll + 'px').join(', '));
+      }
+      // a card that does scroll (smallest screen, Zuschlag and record at once):
+      // the hint shows, keys move the text, the button answers a finger
+      if (w === 320) {
+        await page.evaluate(() => { window.__done = 0; const e = FPModel.BY_ID.zwergstichling; FPUI.reveal({ entry: e, isNew: false, gained: 900, bonus: 600, points: 9900, count: 3, record: true, prevBest: 5 }, 7, () => { window.__done++; }); });
+        await sleep(450);
+        let st = await page.evaluate(() => { const bd = document.getElementById('revealBody'); return { more: document.getElementById('revealCard').classList.contains('more'), top: bd.scrollTop, rest: bd.scrollHeight - bd.clientHeight, focus: document.activeElement && document.activeElement.id, tab: bd.getAttribute('tabindex') }; });
+        check(st.rest > 2 && st.more && st.top === 0, tag + ': the long card does not announce more text: ' + JSON.stringify(st));
+        check(st.focus === 'revealBtn' && st.tab === '0', tag + ': focus not on the button, or the text cannot be reached by keyboard: ' + JSON.stringify(st));
+        await shot(page, 'card-' + w + 'x' + h + '-more');
+        await page.keyboard.press('End');
+        await sleep(120);
+        st = await page.evaluate(() => { const bd = document.getElementById('revealBody'); return { more: document.getElementById('revealCard').classList.contains('more'), left: bd.scrollHeight - bd.clientHeight - bd.scrollTop }; });
+        check(st.left <= 2 && !st.more, tag + ': End did not scroll the card to its end: ' + JSON.stringify(st));
+        const box = await page.locator('#revealBtn').boundingBox();
+        await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+        await sleep(80);
+        check(await page.evaluate(() => window.__done === 1 && document.getElementById('reveal').hidden), tag + ': the button did not answer a tap');
+      } else {
+        // the longest card of this size, as a player would see it
+        const worst = res.filter(r => r.v === 'plain').sort((a, c) => c.scroll - a.scroll)[0];
+        await page.evaluate((id) => { window.__done = 0; const e = FPModel.BY_ID[id]; FPUI.reveal({ entry: e, isNew: true, gained: 900, bonus: 0, points: 900, count: 1, record: false }, e.size[1], () => { window.__done++; }); }, w === 844 ? 'schlammpeitzger' : worst.id);
+        await sleep(450);
+        await shot(page, 'card-' + w + 'x' + h);
+        const box = await page.locator('#revealBtn').boundingBox();
+        await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+        await sleep(80);
+        check(await page.evaluate(() => window.__done === 1 && document.getElementById('reveal').hidden), tag + ': the button did not answer a tap');
+      }
+      check(!errors.length, tag + ' console: ' + errors.join(' | '));
+      await ctx.close();
+    }
   }, 'quick'],
 
   ['Tastatur: Fokus, Esc, Kurztasten, Dialoge schließen sauber', async (b, base) => {

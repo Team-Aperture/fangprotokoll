@@ -14,6 +14,8 @@
 .title-logo { width: min(100%, 640px); line-height: 0; }
 .title-logo img { display: block; width: 100%; height: auto; filter: drop-shadow(0 10px 22px rgba(0,0,0,.55)); -webkit-user-drag: none; }
 .title-tag { font-family: var(--font-mono); font-size: clamp(10px, 2.4vw, 12px); letter-spacing: .2em; color: var(--water); text-transform: uppercase; }
+/* on a narrow screen the line breaks between its parts, never inside one */
+.title-tag span { white-space: nowrap; }
 .title-actions { display: flex; flex-direction: column; gap: 8px; width: min(340px, 100%); margin-top: 14px; }
 .title-actions .ka-btn { width: 100%; }
 .title-note { font-size: 13px; color: var(--accent-warn); max-width: 360px; }
@@ -120,7 +122,21 @@
 
 /* ─── REVEAL ─────────────────────────────────────────────────── */
 .overlay-reveal { background: rgba(2,6,8,.42); align-items: center; }
-.reveal-card { width: min(520px, 100%); text-align: center; padding-top: 22px; animation: revealIn .35s cubic-bezier(.2,1.2,.4,1); }
+/* The card is a column: its text may scroll on a very small screen, the
+   button underneath never moves out of reach. */
+.reveal-card { width: min(520px, 100%); text-align: center; padding-top: 22px; animation: revealIn .35s cubic-bezier(.2,1.2,.4,1);
+  display: flex; flex-direction: column; overflow: hidden; }
+.reveal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+/* upright: one column. The two halves dissolve and their parts line up as
+   picture, name, measurements, text. Lying down (responsive.css) they
+   become two columns: picture and measurements left, text right. */
+.reveal-side, .reveal-main { display: contents; }
+.reveal-badges { order: 1; } .reveal-art { order: 2; } .reveal-name { order: 3; } .reveal-latin { order: 4; }
+.reveal-stats { order: 5; } .reveal-bonus { order: 6; } .reveal-record { order: 7; } .reveal-system { order: 8; } .reveal-desc { order: 9; }
+.reveal-body:focus-visible { outline: 2px solid var(--water); outline-offset: 2px; }
+/* more text below: the last lines fade, so the cut does not look like the end */
+.reveal-card.more .reveal-body { -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent); mask-image: linear-gradient(#000 calc(100% - 30px), transparent); }
 @keyframes revealIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 .reveal-badges { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 4px; }
 .badge { font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; padding: 3px 8px; border: 1px solid var(--bdr-bright); color: var(--text-secondary); }
@@ -140,8 +156,8 @@
 .reveal-record { font-family: var(--font-display); font-weight: 700; font-size: 14px; letter-spacing: .08em; color: #1a1206; background: var(--lamp); padding: 5px 8px; margin-bottom: 8px; }
 .reveal-bonus { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; color: var(--lamp); border: 1px dashed var(--lamp); padding: 6px; margin-bottom: 8px; }
 .reveal-system { font-family: var(--font-mono); font-size: 13px; color: #b9d6ee; letter-spacing: .03em; margin-bottom: 6px; }
-.reveal-desc { font-size: 15px; color: var(--text-primary); margin-bottom: 12px; }
-.reveal-btn { width: 100%; min-height: 54px; font-size: 15px; }
+.reveal-desc { font-size: 15px; color: var(--text-primary); margin-bottom: 2px; }
+.reveal-btn { flex: none; width: 100%; min-height: 54px; font-size: 15px; margin-top: 12px; }
 
 /* ─── RESULTS (Fangbescheid) ─────────────────────────────────── */
 .overlay-results { background: rgba(2,6,8,.5); }
@@ -153,7 +169,8 @@
   font-family: var(--font-mono); font-size: 13px; letter-spacing: .16em; color: var(--accent-r3mi);
   border: 2px solid var(--accent-r3mi); padding: 4px 10px;
 }
-.res-table { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 15px; margin-bottom: 10px; }
+/* labels stay on one line; a long value (a long fish name) wraps on its own side */
+.res-table { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; font-size: 15px; margin-bottom: 10px; }
 .res-table dt { color: var(--text-secondary); }
 .res-table dd { font-family: var(--font-mono); color: #fff; text-align: right; }
 .res-note { font-family: var(--font-mono); font-size: 12px; color: #b9d6ee; letter-spacing: .04em; margin-bottom: 12px; }
