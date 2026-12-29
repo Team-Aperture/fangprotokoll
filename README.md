@@ -4,14 +4,16 @@ Ein Zusatzprotokoll aus der Kalibrierungsanlage. Team_Aperture.
 
 > **Jeder Fang zählt. Auch die albernen.**
 
-Im stillgelegten Kühlbecken 4 hat die Anlage eine ungeklärte Anomalie
-gemessen. Zur Klärung eröffnet sie ein Fangprotokoll: 10.000 Fangpunkte,
+Im stillgelegten Kühlbecken von Außenbereich 4 hat die Anlage eine ungeklärte
+Anomalie gemessen. Zur Klärung eröffnet sie ein Fangprotokoll: 10.000 Fangpunkte,
 jeder registrierte Fang zählt, Fische werden vermessen und freigelassen.
 R-3MI hat noch nie geangelt, nur kalibriert. V-TGM hat endlich ein Protokoll
 gefunden, das ihr gefällt.
 
 Ein gemütliches kleines Angelabenteuer am Wasser: auswerfen, warten,
-anschlagen, einholen, staunen. Am Ende wartet die Anomalie in der Beckenmitte,
+anschlagen, einholen, staunen, und zu jedem Fang haben die beiden etwas zu
+sagen. Im Becken liegen 50 verschiedene Fische und Fundstücke, darunter
+einiges, das aus den anderen Protokollen hineingefallen ist. Am Ende wartet die Anomalie in der Beckenmitte,
 und die ist, wie sich herausstellt, ein Fisch. Ein sehr großer.
 
 * **Spieldauer:** etwa 15–25 Minuten beim ersten entspannten Durchlauf
@@ -46,10 +48,7 @@ und die ist, wie sich herausstellt, ein Fisch. Ein sehr großer.
    richtigen Licht). Die Lampe auf der Plattform geht an, in der Anlage
    leuchten die Fenster und das rote Warnlicht am Schornstein, und beides
    spiegelt sich als weiche Streifen im Wasser; bei reduzierter Bewegung
-   ruhig und ohne Blinken. Ab und zu reden die beiden beim Warten ein paar
-   Sätze miteinander, ganz nebenbei: nie zweimal hintereinander dasselbe,
-   frühestens nach gut einer Minute wieder, und ein Biss beendet das Gespräch
-   sofort.
+   ruhig und ohne Blinken.
 5. **10.000 Fangpunkte.** Die Anlage meldet einen abnormen Messwert in der
    Beckenmitte (Größe: ja). R-3MI hält den Teich für kaputt. V-TGM nicht.
    Der große Schatten bleibt im Wasser, bis der Wels gefangen ist: erst kreist
@@ -58,7 +57,41 @@ und die ist, wie sich herausstellt, ein Fisch. Ein sehr großer.
 7. **Ende.** Die beiden sitzen am Wasser, mit Tee und Kaffee. Danach der
    **Fangbescheid** mit den **Zieldaten**.
 8. **Nachspiel.** WEITER ANGELN: Glühwürmchen, Nacht, freies Angeln. Nichts
-   wird wieder gesperrt.
+   wird wieder gesperrt, und es beißt bevorzugt, was im Register noch fehlt.
+
+---
+
+## Gespräche
+
+Das Angeln ist der Anlass, die Gespräche sind die Belohnung. Die Anlage
+spricht wie eine Behörde, die noch nie hinterfragt wurde, R-3MI redet sich
+um Kopf und Kragen, und V-TGM sagt kurze, trockene Dinge auf Englisch (mit
+deutschem Untertitel). Damit keine Pointe verloren geht, gilt:
+
+* **Ein neuer Fang wird besprochen.** Nach der Fangkarte folgt ein kurzes
+  Gespräch als Szene (zwei bis fünf Zeilen, WEITER führt hindurch,
+  ÜBERSPRINGEN beendet es). Es kommt immer vollständig an. Steht zugleich eine
+  Wegmarke an, schließt sie direkt an.
+* **Bemerkungen beim Angeln** (beim Warten, nach einer Wiederholung, beim
+  Herumstehen) blockieren nie etwas. Sie laufen über den Wurf weiter, und
+  ein Biss beendet sie. Deshalb sind sie so geschrieben, dass schon die erste
+  Zeile für sich ein vollständiger Witz ist; alles Weitere setzt nur noch
+  einen drauf.
+* **Der Biss wartet höflich.** Läuft gerade eine Bemerkung, kommt der Biss
+  erst, wenn sie gelesen werden konnte, aber nie später als nach den 7
+  Sekunden, die als Höchstwartezeit ohnehin gelten.
+* **Wer einfach am Wasser steht**, bekommt nach einer Weile Gesellschaft:
+  Die beiden unterhalten sich, oder die Anlage notiert die Untätigkeit. Es
+  gibt nichts zu tun und nichts zu verpassen.
+* **Die Anlage kommentiert, was man tut:** einen Anschlag ohne Fisch, einen
+  verpassten Biss, einen zurückgeholten Wurf, unentschlossenes Wechseln der
+  Stelle. Selten, nie zweimal hintereinander dasselbe.
+* V-TGM bleibt so wortkarg wie in den anderen Protokollen. Ihre kurzen Sätze
+  sind Antworten: Die Zeile davor trägt den Aufbau. Eine Bemerkung, die mit
+  einem Zwei-Wort-Satz ins Leere beginnt, gibt es nicht mehr (ein Test prüft
+  das).
+
+Alle Texte stehen in `js/content.js`.
 
 ---
 
@@ -70,7 +103,7 @@ und die ist, wie sich herausstellt, ein Fisch. Ein sehr großer.
 | Einholen                      | Knopf gedrückt halten            | Leertaste/Enter halten       |
 | Einholen ohne Halten          | Einstellungen → Einholen: UMSCHALTEN, dann antippen = an/aus | ebenso |
 | Stelle wählen                 | Stelle im Wasser oder unten antippen | 1, 2, 3 oder ← →         |
-| Fangregister                  | FANGBUCH oben                    | R                            |
+| Fangregister                  | REGISTER oben                    | R                            |
 | Hilfe                         | HILFE oben                       | H                            |
 | Menü / Pause                  | MENÜ oben                        | Esc                          |
 | Ton aus/an                    | Einstellungen                    | M                            |
@@ -141,9 +174,9 @@ sind Neugier, kein Biss; ein zu früher Anschlag kostet nichts.
 
 | Seltenheit         | Punkte | Einträge |
 |--------------------|-------:|----------|
-| ● gewöhnlich       |    700 | 10       |
-| ◆ ungewöhnlich     |    900 | 5        |
-| ★ selten           |  1.100 | 1        |
+| ● gewöhnlich       |    700 | 25       |
+| ◆ ungewöhnlich     |    900 | 18 (+ 2 Sonderfunde) |
+| ★ selten           |  1.100 | 7        |
 | ✦ legendär (Finale)|  2.500 | Riesenwels |
 
 Jeder eingeholte Fang zählt, auch Fundstücke und Wiederholungen. Nach dem 4.,
@@ -152,66 +185,116 @@ Jeder eingeholte Fang zählt, auch Fundstücke und Wiederholungen. Nach dem 4.,
 **Obergrenze:** 12 × 700 + 3 × 600 = 10.200. Spätestens der **12.
 erfolgreiche Fang** erreicht 10.000, ganz gleich, was anbeißt. Nichts Seltenes
 ist nötig. `tests/run.js` rechnet das aus dem Modell nach und simuliert
-5.000 Läufe mit zufälligen Stellen: mindestens 11, höchstens 12, im Mittel
-11,96 Fänge. Bei genau 10.000 oder darüber wird das Finale genau einmal
+5.000 Läufe mit zufälligen Stellen: mindestens 10, höchstens 12, im Mittel
+11,78 Fänge. Bei genau 10.000 oder darüber wird das Finale genau einmal
 ausgelöst, ohne Zufall und ohne Bedingung.
 
 **Was beißt:** Der erste Fang ist das Rotauge, der zweite ein Fundstück, der
 dritte ein noch unbekannter, möglichst nicht gewöhnlicher Fisch. Danach
 entscheidet ein Gewicht aus Stelle × Seltenheit × „noch nicht gesehen“
 (dreifach), und im ersten Lauf kommen die letzten zwei Fänge nicht sofort
-wieder. Im Nachspiel steigt die Chance auf Unbekanntes mit jedem Fang ohne
-Neuheit, und nach zwei solchen Fängen kommt sicher etwas Unbekanntes von der
-gewählten Stelle, falls es dort noch etwas gibt. Das Register zeigt bei
-unbekannten Einträgen, wo sie meist zu finden sind. Wer dem Hinweis folgt, hat
-das Register nach dem Abschluss in höchstens 25 weiteren Fängen voll.
+wieder. Ein erster Durchlauf zeigt so im Mittel 11 verschiedene Einträge von
+50, und jeder Durchlauf andere.
+
+**Nachspiel ohne Fleißarbeit:** Nach dem Abschluss beißt bevorzugt, was im
+Register noch fehlt. Solange die gewählte Stelle noch Unbekanntes hat, ist
+der nächste Fang zu 75 % neu, und nach einer Wiederholung sicher. Zwei
+Wiederholungen hintereinander gibt es dort also nie. Wer eine Stelle
+anwählt, liest in der Statuszeile, wie viele Einträge ihr noch fehlen.
+Gemessen (500 Läufe, Hinweis befolgt): im Mittel 46, höchstens 56 weitere
+Fänge bis zum vollen Register, und jeder davon bringt ein neues Gespräch.
 
 ---
 
 ## Das Fangregister
 
-16 reguläre Einträge (8 Fische, 8 Fundstücke) und eine Anomalie. Jeder mit
-eigenem Bild, Namen, Einordnung, Seltenheit, Verhalten, Systemtext,
-Beschreibung, einer kurzen Reaktion beim ersten Fang und wechselnden
-Zeilen bei Wiederholungen. Unbekanntes erscheint als Silhouette.
+**50 reguläre Einträge** (25 Fische, 25 Fundstücke), dazu zwei optionale
+Sonderfunde und die Anomalie. Jeder mit eigenem Bild, Namen, Einordnung,
+Seltenheit, Verhalten, Systemtext, Beschreibung, einem kurzen Gespräch beim
+ersten Fang und drei wechselnden Bemerkungen bei Wiederholungen.
 
-| Eintrag | Art | Seltenheit | Verhalten |
-|---|---|---|---|
-| Rotauge | Fisch | ● | gemütlich (Übung) |
-| Flussbarsch | Fisch | ● | ruckartig |
-| Karpfen | Fisch | ● | stur |
-| Schleie | Fisch | ● | sanft, keine Züge |
-| Stichling | Fisch | ● | gemütlich |
-| Hecht | Fisch | ◆ | kraftvoll, zwei angekündigte Züge |
-| Aal | Fisch | ◆ | zappelig |
-| Goldfisch | Fisch | ★ | flink |
-| Schraube „WICHTIG“ | Fundstück | ● | schwer |
-| Runde Boje | Fundstück | ◆ | treibend |
-| Gummiente | Fundstück | ● | treibend |
-| Gummistiefel | Fundstück | ● | schwer |
-| Rote Kaffeetasse | Fundstück | ● | schwer |
-| Pausenantrag, laminiert | Fundstück | ● | treibend |
-| Spiegelmodul | Fundstück | ◆ | schwer |
-| Emailleschild | Fundstück | ◆ | schwer |
-| Riesenwels | Anomalie | ✦ | drei Abschnitte |
-| *Teepäckchen, versiegelt* | *Sonderfund, optional* | ◆ | treibend |
-| *Durchweichtes Wartungsblatt* | *Sonderfund, optional* | ◆ | treibend |
+| Eintrag | Art | Seltenheit | Verhalten | Meist | Anmerkung |
+|---|---|---|---|---|---|
+| Rotauge | Fisch | ● | gemütlich | Schilf, Offenes Wasser |  |
+| Flussbarsch | Fisch | ● | ruckartig | Offenes Wasser, Schilf |  |
+| Karpfen | Fisch | ● | stur | Offenes Wasser, Schilf |  |
+| Schleie | Fisch | ● | sanft | Schilf, Offenes Wasser |  |
+| Stichling | Fisch | ● | gemütlich | Schilf, Offenes Wasser |  |
+| Rotfeder | Fisch | ● | gemütlich | Schilf, Offenes Wasser |  |
+| Brasse | Fisch | ● | stur | Offenes Wasser, Schilf |  |
+| Karausche | Fisch | ● | sanft | Schilf, Altes Rohr |  |
+| Gründling | Fisch | ● | gemütlich | Altes Rohr, Offenes Wasser |  |
+| Ukelei | Fisch | ● | flink | Offenes Wasser, Schilf |  |
+| Kaulbarsch | Fisch | ● | ruckartig | Altes Rohr, Offenes Wasser |  |
+| Moderlieschen | Fisch | ● | gemütlich | Schilf, Offenes Wasser |  |
+| Hecht | Fisch | ◆ | kraftvoll | Schilf, Offenes Wasser |  |
+| Aal | Fisch | ◆ | zappelig | Altes Rohr, Offenes Wasser |  |
+| Neunstachliger Stichling | Fisch | ◆ | gemütlich | Schilf, Altes Rohr |  |
+| Bitterling | Fisch | ◆ | sanft | Schilf, Offenes Wasser |  |
+| Döbel | Fisch | ◆ | ruckartig | Offenes Wasser, Schilf |  |
+| Zander | Fisch | ◆ | kraftvoll | Offenes Wasser, Altes Rohr |  |
+| Schlammpeitzger | Fisch | ◆ | zappelig | Altes Rohr, Schilf |  |
+| Spiegelkarpfen | Fisch | ◆ | stur | Offenes Wasser, Schilf |  |
+| Flusskrebs | Fisch | ◆ | ruckartig | Altes Rohr, Schilf |  |
+| Goldfisch | Fisch | ★ | flink | Offenes Wasser, Altes Rohr |  |
+| Quappe | Fisch | ★ | stur | Altes Rohr, Offenes Wasser |  |
+| Koi | Fisch | ★ | flink | Offenes Wasser, Schilf |  |
+| Jungwels | Fisch | ★ | zappelig | Offenes Wasser, Altes Rohr | erst nach dem Abschluss |
+| Schraube „WICHTIG“ | Fundstück | ● | schwer | Altes Rohr | aus: Pausenprotokoll |
+| Runde Boje | Fundstück | ◆ | treibend | Offenes Wasser | aus: Rundheitsprotokoll |
+| Gummiente | Fundstück | ● | treibend | Schilf, Offenes Wasser |  |
+| Gummistiefel, links | Fundstück | ● | schwer | Schilf, Offenes Wasser |  |
+| Rote Kaffeetasse | Fundstück | ● | schwer | Offenes Wasser, Schilf | aus: Pausenprotokoll |
+| Pausenantrag, laminiert | Fundstück | ● | treibend | Altes Rohr, Schilf | aus: Pausenprotokoll |
+| Spiegelmodul | Fundstück | ◆ | schwer | Altes Rohr | aus: KA-I |
+| Emailleschild | Fundstück | ◆ | schwer | Altes Rohr, Offenes Wasser | aus: KA-II |
+| Testmünze | Fundstück | ◆ | schwer | Altes Rohr, Offenes Wasser | aus: KA-I |
+| Kalibrierungswürfel | Fundstück | ◆ | schwer | Altes Rohr, Offenes Wasser | aus: KA-I |
+| Wandpaneel | Fundstück | ● | schwer | Altes Rohr | aus: KA-I |
+| Klebestift | Fundstück | ● | treibend | Schilf, Offenes Wasser | aus: Rundheitsprotokoll |
+| Kartoffel | Fundstück | ● | schwer | Offenes Wasser, Schilf | aus: Rundheitsprotokoll |
+| Fass | Fundstück | ◆ | schwer | Offenes Wasser, Altes Rohr | aus: KA-II |
+| Altes Poster | Fundstück | ● | treibend | Altes Rohr, Schilf | aus: KA-II |
+| Rohrbogen | Fundstück | ● | schwer | Altes Rohr | aus: KA-II |
+| Schraubenschlüssel, handwarm | Fundstück | ◆ | schwer | Altes Rohr, Offenes Wasser | aus: KA-II |
+| Regenschirm | Fundstück | ● | treibend | Schilf, Offenes Wasser | aus: Pausenprotokoll |
+| Einzelne Socke | Fundstück | ● | treibend | Schilf, Altes Rohr | aus: Pausenprotokoll |
+| Puzzleteil | Fundstück | ◆ | treibend | Altes Rohr, Schilf | aus: Pausenprotokoll u. a. |
+| Gästetasse | Fundstück | ● | schwer | Offenes Wasser, Schilf | aus: Pausenprotokoll |
+| Schild „ANGELN VERBOTEN“ | Fundstück | ◆ | schwer | Schilf, Offenes Wasser |  |
+| Gummistiefel, rechts | Fundstück | ★ | schwer | Offenes Wasser, Altes Rohr | erst nach dem linken Stiefel |
+| Flaschenpost | Fundstück | ★ | treibend | Offenes Wasser, Schilf |  |
+| Angelnder Gartenzwerg | Fundstück | ★ | schwer | Schilf |  |
+| Teepäckchen, versiegelt | *Sonderfund* | ◆ | treibend | Schilf, Altes Rohr | aus: Pausenprotokoll |
+| Durchweichtes Wartungsblatt | *Sonderfund* | ◆ | treibend | Altes Rohr |  |
+| Riesenwels | Anomalie | ✦ | drei Abschnitte | Beckenmitte |  |
 
-Die Kopfzeile des Registers zählt nur die regulären Einträge:
-„Registriert: X / 16 reguläre Einträge · Anomalie separat.“
+Im Register:
 
-**Sonderfunde (optional).** Zwei seltene Fundstücke liegen außerhalb der 16:
+* Die Kopfzeile zählt nur die regulären Einträge („Registriert: X / 50
+  reguläre Einträge · Anomalie separat“), die Reiter zählen mit
+  (ALLE 11/50 · FISCHE 6/25 · FUNDSTÜCKE 5/25).
+* Unbekanntes erscheint als Silhouette mit dem Hinweis, wo es meist zu
+  finden ist. Drei Einträge behalten ihr Bild für sich, bis sie an der Reihe
+  sind: die **Anomalie** (ihre Silhouette würde das Finale verraten), der
+  **rechte Gummistiefel** (zeigt sich erst, wenn der linke registriert ist)
+  und der **Jungwels** (erst nach dem Abschluss). Solange sie nicht beißen
+  können, zählen sie an keiner Stelle als „fehlt hier noch“.
+* Ein registrierter Eintrag zeigt neben Systemtext und Beschreibung das
+  **Gespräch des ersten Fangs** noch einmal zum Nachlesen.
+
+**Sonderfunde (optional).** Zwei seltene Fundstücke liegen außerhalb der 50:
 ein versiegeltes **Teepäckchen** (Schilf, Altes Rohr) und ein
 **durchweichtes Wartungsblatt** (Altes Rohr). Sie können frühestens ab dem
-5. Fang anbeißen (im ersten Durchlauf je Fang mit 6 %, danach mit 18 %),
+5. Fang anbeißen (im ersten Durchlauf je Fang mit 6 %, danach mit 12 %),
 werden nur einmal gefunden und zählen wie jeder Fang für Punkte und
 Zuschläge (900 Punkte, also über dem Mindestwert: die 12-Fang-Garantie bleibt).
 Kein Erfolg, keine Registerzählung und keine Szene hängt an ihnen. Im
 Register erscheinen sie erst, wenn sie gefunden sind (eigener Reiter
 SONDERFUNDE), also gibt es keine leeren Plätze, die man abarbeiten müsste.
 
-**Fundkiste.** Jedes geborgene Fundstück liegt danach einmal sichtbar in der
-FUNDKISTE auf dem Steg, in der Reihenfolge der Funde. Ein neuer Fund hüpft
+**Fundkiste.** Geborgene Fundstücke liegen sichtbar in der FUNDKISTE auf dem
+Steg: die sieben neuesten obenauf, jedes nur einmal. Ein neuer Fund hüpft
 hinein, Wiederholungen stapeln sich nicht, Fische landen nie darin. Der
 Inhalt wird aus dem Register gebaut, nach dem Neuladen also unverändert.
 
@@ -221,7 +304,11 @@ neuem Maß. Bei gleichem oder kleinerem Maß nicht, bei Fundstücken nie, und
 es gibt keine Extrapunkte.
 
 Alle Bilder sind eigene, im Code gezeichnete SVGs (`js/art.js`), nichts ist
-aus anderen Protokollen übernommen.
+aus anderen Protokollen übernommen. Die 17 neueren Fische teilen sich einen
+kleinen Baukasten (Körper, Flossen, Zeichnung, Auge), damit sie wie eine
+Familie aussehen; die Fundstücke sind einzeln gezeichnet. Beschriftungen in
+den Bildern haben eine feste Breite, damit sie mit jeder Schrift auf ihr
+Schild passen.
 
 ---
 
@@ -269,21 +356,26 @@ Belohnung.
 
 ### Erfolge
 
-Zwölf, alle freiwillig, keiner schließt einen anderen aus, keiner verlangt
+Fünfzehn, alle freiwillig, keiner schließt einen anderen aus, keiner verlangt
 einen Neustart, alle sind auch nach dem Abschluss noch erreichbar. Sie
 überstehen „Neues Protokoll“.
 
 PETRI PROTOKOLL · MISCHPROBE · ORTSKUNDIG (alle drei Stellen) · RUHIGE HAND
 (ein Fisch ohne jede Überlastung) · RUNDE SACHE · WICHTIGER FUND ·
-KAFFEEVERSORGUNG · AKTENKUNDIG (8 Einträge) · GROSSER FANG (10.000) ·
+KAFFEEVERSORGUNG · NEIN. · PAARBILDUNG (beide Stiefel) · AKTENKUNDIG
+(8 Einträge) · HALBE AKTE (25 Einträge) · GROSSER FANG (10.000) ·
 WELSFLÜSTERER · NUR NOCH EIN WURF (nach dem Abschluss) · LÜCKENLOSES
-FANGREGISTER (alle 16; die Anomalie zählt extra).
+FANGREGISTER (alle 50; die Anomalie zählt extra).
 
 Solange sie offen sind, verraten RUNDE SACHE, WICHTIGER FUND,
-KAFFEEVERSORGUNG und WELSFLÜSTERER ihr Objekt nicht, sondern zeigen einen
-Hinweis („Berge ein ungewöhnlich rundes Fundstück.“). Nach dem Erreichen
-steht der volle Text da. IDs, Bedingungen und gespeicherte Erfolge sind
-unverändert.
+KAFFEEVERSORGUNG, NEIN., PAARBILDUNG und WELSFLÜSTERER ihr Objekt nicht,
+sondern zeigen einen Hinweis („Berge ein ungewöhnlich rundes Fundstück.“).
+Nach dem Erreichen steht der volle Text da.
+
+Die zwölf Erfolge der ersten Fassung behalten ihre IDs, und was schon
+erreicht war, bleibt erreicht. Neu sind NEIN., PAARBILDUNG und HALBE AKTE.
+LÜCKENLOSES FANGREGISTER verlangt jetzt alle 50 statt 16 Einträge; wer es mit
+16 schon hatte, behält es.
 
 ---
 
@@ -431,26 +523,36 @@ geschrieben. Ein Test vergleicht byteweise, dass keine Datei kopiert ist
 (er läuft, wenn die Referenz-Repositories unter `../team-aperture/` liegen;
 für diesen Stand ist er gelaufen).
 
-**Bezüge im Spiel**, je eins bis zwei pro Protokoll, alle freiwillig und auch
-ohne Vorwissen verständlich:
+**Bezüge im Spiel.** Mit dem größeren Register sind es mehr geworden: 20 der
+50 Fundstücke und Sonderfunde stammen als *Gegenstände* aus den anderen
+Protokollen. Jeder Witz funktioniert auch ohne Vorwissen; wer die Spiele
+kennt, erkennt zusätzlich etwas wieder.
 
-| Protokoll | Bezug | belegt in |
+| Protokoll | Bezug im Fangprotokoll | belegt in |
 |---|---|---|
-| KA-I | Fundstück **Spiegelmodul** aus einer alten Strahlkammer (nur das Bauteil, kein Rätsel) | `kalibrierungsanlage/index.html` (Spiegelmodule in den Sektoren) |
-| Rundheitsprotokoll | **Runde Boje** mit übergenauer Rundheitsprüfung (98,7 % ist ein neuer Witz, kein Wert aus dem Spiel) | Thema des Protokolls |
-| KA-II | **Emailleschild** mit dem Leitsatz TESTEN. MESSEN. VERBESSERN. | `anlage-ii/chapter1/chapter1.js` (altes Schild) |
-| Pausenprotokoll | **Schraube „WICHTIG“**, **Pausenantrag** (Vordruck 7C/P-1, gestempelt GENEHMIGT; nur der Name, nicht das Formularrätsel), die **Pausenordnung** fragt, ob Angeln eine Tätigkeit ist, Kaffee für V-TGM und Tee für R-3MI, im Ende die **Anleitung zum Hinsetzen** (Ausgabe 4, zwölf Seiten) | `pausenprotokoll/js/content.js`, `README.md` |
+| KA-I | **Spiegelmodul** (nur das Bauteil), **Testmünze** („versteckte Qualitätskontrolle“; es wird nicht gesagt, wo oder wie viele es gibt), **Kalibrierungswürfel** („Der Würfel ist kein Haustier.“), **Wandpaneel** (es hieß einmal, nur eines sage die Wahrheit; welches, bleibt offen) | `kalibrierungsanlage/index.html` |
+| Rundheitsprotokoll | **Runde Boje** (98,7 % ist ein neuer Witz, kein Wert aus dem Spiel), **Kartoffel** („Die Anlage hatte einen Kreis bestellt. Keine verletzte Kartoffel.“), **Klebestift** („ziemlich schlecht“), die Anlage ist „widerwillig zufrieden“ | `rundheitsprotokoll/index.html` |
+| KA-II | **Emailleschild** mit dem Leitsatz, **Fass** (verschlossen, unbeschriftet, vollkommen unauffällig), **Altes Poster** („Denk selbst. Aber nicht allein.“), **Rohrbogen** (R-3MI hat „den Fehlerbereich präzisiert“), **Schraubenschlüssel, handwarm** | `anlage-ii/chapter1/chapter1.js` (nur Gegenstände aus der Halle und dem Wartungsknoten des ersten Sektors) |
+| Pausenprotokoll | **Schraube „WICHTIG“**, **Pausenantrag** (nur der Vordruck, nicht das Formularrätsel), **Rote Kaffeetasse**, aus der Fundkiste der Kantine **Regenschirm**, **Einzelne Socke** und **Puzzleteil** (R-3MI: „Nein.“), **Gästetasse**, Pfefferminztee für R-3MI, die Pausenordnung (ob Angeln eine Tätigkeit ist; „Leerlauf“), im Ende die **Anleitung zum Hinsetzen** | `pausenprotokoll/js/content.js`, `js/story.js`, `README.md` |
 
-Neu und eigen: die Gummiente mit Exemplarnummer, der Gummistiefel als „nicht
-schwimmende Einheit“, die rote Tasse (ausdrücklich *nicht* V-TGMs eigene).
-Für einen möglichen Nachfolger ist nichts vorweggenommen. Zu KA-III gibt es
-genau eine winzige, freiwillige Spur: der optionale Sonderfund
-**Durchweichtes Wartungsblatt**, auf dem nur „VORGANG: ÜBERGABE — FREIGABE
-AUSSTEHEND“ lesbar ist, der Rest ist geschwärzt. Die Zeile stammt wörtlich
-aus der Vorgabe der Betreiber. Es gibt kein Rätsel, keine Figur, keine
-Handlung, keinen Namen und keine Herkunft des Emblems; Finale und Zieldaten
-bleiben unberührt. Das **Teepäckchen** greift den Kaffee-und-Tee-Bezug des
-Pausenprotokolls auf (Dialog aus der Vorgabe).
+Bewusst **nicht** verwendet: Rätselantworten und Zahlen, aus denen sich
+welche ableiten ließen (Paneel-Aussagen, Reihenfolgen, Mengen, das Bild der
+Ruheanzeige), Verstecke, der Netzschalter, die Enden und sämtliche
+Gastfiguren der zweiten Anlage. Das Puzzleteil nennt keine Teilezahl, die
+Testmünze keinen Fundort.
+
+Neu und eigen: alle 25 Fische (echte Arten, mit amtlichen Kommentaren der
+Anlage), die Gummiente mit Prüflingsnummer, die beiden Gummistiefel als
+„nicht schwimmende Einheiten“, das Schild ANGELN VERBOTEN, die Flaschenpost
+der Verwaltung und der angelnde Gartenzwerg. Für einen möglichen Nachfolger
+ist nichts vorweggenommen. Zu KA-III gibt es genau eine winzige, freiwillige
+Spur: der optionale Sonderfund **Durchweichtes Wartungsblatt**, auf dem nur
+„VORGANG: ÜBERGABE — FREIGABE AUSSTEHEND“ lesbar ist, der Rest ist
+geschwärzt. Die Zeile stammt wörtlich aus der Vorgabe der Betreiber. Es gibt
+kein Rätsel, keine Figur, keine Handlung, keinen Namen und keine Herkunft
+des Emblems; Finale und Zieldaten bleiben unberührt. Das **Teepäckchen**
+greift den Kaffee-und-Tee-Bezug des Pausenprotokolls auf (Dialog aus der
+Vorgabe).
 
 **Kein „Papa“:** Eine Angelführer-Figur dieses Namens ist in keinem der
 geprüften Repositories und in keiner verfügbaren Notiz belegt. Nach Vorgabe
@@ -518,6 +620,38 @@ Systemschriften.
 
 ---
 
+## Gesamtprüfung
+
+Das ganze Spiel wurde einmal Datei für Datei gelesen und in mehreren Größen
+angesehen. Gefunden und behoben:
+
+| Befund | Wirkung | Korrektur |
+|---|---|---|
+| **Farbmischung der Szene** las Palettenfarben (`rgb(…)`) als Schwarz | Ferne Gebäude und Uferbüsche waren schwarze Flächen; Steg, Schilf, Rohr und Kiste wurden nie von der Tageszeit getönt | `hex()` in `js/scene.js` liest beide Schreibweisen; die Szene hat jetzt Tiefe und Dunst, wie sie gemeint war |
+| **Pointen gingen verloren**: Ein neuer Wurf und jeder Biss löschten die laufende Bemerkung, die Wartezeit ist kürzer als zwei Zeilen | Von der Reaktion auf einen Fang blieb oft nur die erste Zeile | Erstfang als Szene; Bemerkungen laufen über den Wurf weiter und sind so geschrieben, dass die erste Zeile allein trägt (siehe „Gespräche“) |
+| Verwaiste Zwei-Wort-Zeilen („Patience.“, „Nice spot.“, „Ja.“) | Man rätselte, was der Witz sein sollte | Alle Texte neu geschrieben; ein Test verbietet Bemerkungen, die mit einem Fragment beginnen |
+| Das Register zeigte die **Silhouette des Riesenwelses** von Anfang an | Die Anomalie war vor dem Finale verraten | Anomalie und noch nicht fangbare Einträge zeigen ein Fragezeichen |
+| Szene zum **12. Fang unerreichbar** (die Ankündigung der Anomalie kam ihr immer zuvor) | Text nie gesehen | Der Zuschlag wird jetzt vor der Ankündigung gemeldet |
+| Zielzeile zeigte im Finale schon „Freies Angeln …“ | Widerspruch zur laufenden Szene | Eigener Text bis zum Fangbescheid |
+| HUD zählte den Wels nicht als Fang, der Fangbescheid schon (12 gegen 13) | Zwei Zahlen für dasselbe | HUD zählt mit |
+| Knopf **FANGBUCH**, überall sonst „Fangregister“; Titel „Kühlbecken 4“, Einführung „Außenbereich 4“ | Uneinheitliche Bezeichnungen | REGISTER; Außenbereich 4 // Ehemaliges Kühlbecken |
+| Harte waagerechte Kante am Ende der Wasserspiegelung | Sichtbarer Streifen quer durchs Becken | Spiegelung läuft weich aus |
+| Glühwürmchen bewegten sich trotz „reduzierter Bewegung“ | Einstellung nicht ganz eingehalten | Stehen still und leuchten ruhig |
+| Thermoskanne stand in der Fundkiste | Überlappung | Steht auf der Seite, zu der V-TGM schaut |
+| Schrift im Bild (Schilder, Formulare) hing von der Geräteschrift ab | Text lief beim Wartungsblatt über den Rand | Feste Textbreiten in allen Bildern |
+| Schriftabfrage in jedem Bild der Szene (`getComputedStyle`), toter Code an drei Stellen | unnötige Arbeit | einmal gelesen bzw. entfernt |
+
+Offen, weil es eine Entscheidung der Betreiber ist:
+
+* **Schriften von Google Fonts.** `index.html` lädt die drei Schriften der
+  Reihe von `fonts.googleapis.com`, wie KA-II und das Pausenprotokoll. Das
+  Spiel funktioniert auch ohne (Ersatzschriften sind hinterlegt), aber jeder
+  Seitenaufruf geht dabei auch an Google. Wer das nicht möchte, legt die
+  Schriftdateien ins Repository (alle drei stehen unter der OFL) und ersetzt
+  die drei `<link>`-Zeilen durch eine eigene `@font-face`-Datei.
+
+---
+
 ## Tests
 
 ```
@@ -530,8 +664,9 @@ SHOTS=ordner node tests/e2e.js   # zusätzlich Bildschirmfotos jedes Zustands
 ### Was wirklich gelaufen ist
 
 Stand dieses Branches, ausgeführt in einem Linux-Container mit Node und
-Chromium (Playwright). Es gibt **noch keinen menschlichen Testlauf**; alles
-hier ist automatisch.
+Chromium (Playwright). Die Rückmeldungen aus dem Betatest sind eingearbeitet;
+**der jetzige Stand mit 50 Einträgen und neuen Dialogen ist bisher nur
+automatisch geprüft** und noch von keinem Menschen gespielt worden.
 
 **`tests/run.js`: 67 bestanden, 0 fehlgeschlagen.** Darunter:
 
@@ -614,15 +749,29 @@ Fangkarte, zu kleine Schaltflächen im Querformat, HUD-Überschneidung auf
 
 Ehrlich aufgezählt; diese Punkte braucht der Betatest:
 
-* **Der Feinschliff ist nur automatisch geprüft.** Ob die Gespräche beim
-  Warten selten genug, die Sonderfunde selten genug und die Fundkiste auf
-  einem echten Telefon gut erkennbar sind, muss ein Mensch beurteilen.
-  Bildschirmleser-Ausgabe der Bremsmeldungen ist nur im Code (eine höfliche
-  Live-Region, Leiste dann `aria-hidden`) geprüft, nicht mit VoiceOver/NVDA.
-* **Kein Mensch hat das Spiel bisher gespielt.** Spieldauer (Ziel 15–25
-  Minuten) und Schwierigkeit (Ziel 1,5–2,0) sind aus dem Modell abgeleitet,
-  nicht gemessen. Ein Testbot schafft den ganzen Lauf in etwa 5–6 Minuten
-  Spielzeit, ohne zu lesen und ohne zu zögern.
+* **Ob es lustig ist, kann kein Test sagen.** Geprüft ist nur das Handwerk:
+  dass jede Reaktion vollständig ankommt, keine Bemerkung mit einem Fragment
+  beginnt, V-TGM Untertitel hat und kein verbotener Begriff vorkommt. Ob die
+  Witze sitzen, ob R-3MI zu viel redet und ob die Bezüge zu den anderen
+  Protokollen so gewollt sind, müssen die Betreiber lesen und entscheiden.
+* **Der Stand mit 50 Einträgen ist nur automatisch geprüft.** Ob die
+  Gespräche nach jedem neuen Fang als Belohnung oder als Bremse empfunden
+  werden, ob die Bemerkungen beim Warten selten genug sind und ob die
+  Fundkiste auf einem echten Telefon gut erkennbar ist, muss ein Mensch
+  beurteilen. Die Bildschirmleser-Ausgabe der Bremsmeldungen ist nur im Code
+  geprüft (eine höfliche Live-Region, Leiste dann `aria-hidden`), nicht mit
+  VoiceOver/NVDA.
+* **Spieldauer nicht neu gemessen.** Der Betatest lief mit der alten Fassung.
+  Mit den Gesprächen nach jedem neuen Fang dauert ein erster Durchlauf
+  länger als zuvor; das Ziel bleibt 15–25 Minuten. Schwierigkeit (Ziel
+  1,5–2,0) und Drill sind unverändert. Ein Testbot schafft den ganzen Lauf
+  in etwa 6 Minuten Spielzeit, ohne zu lesen und ohne zu zögern.
+* **Die neuen Bilder sind nur in Chromium angesehen.** Sie sind reines SVG
+  ohne Filter; Beschriftungen haben feste Breiten. Auf einem Gerät ohne
+  Monospace-Schrift sähen sie anders, aber nicht kaputt aus.
+* **Fakten zu den Fischen** (Bitterling und Muschel, Moderlieschen und
+  Entenfüße, Perlenessenz der Ukelei, Wetterfisch) sind nach bestem Wissen
+  geschrieben und nicht von einer Fachperson gegengelesen.
 * **Nur Chromium.** Kein Safari (weder macOS noch iOS), kein Firefox, kein
   Samsung Internet. Touch wurde über das Chrome-Protokoll nachgestellt, nicht
   auf einem echten Gerät.
@@ -661,6 +810,13 @@ Android-Gerät sowie einem Rechner:
 - [ ] Nach dem Abschluss: Fangbescheid erneut ansehen, Weiter angeln,
       Neues Protokoll; die Zieldaten bleiben sichtbar.
 - [ ] Texte gegenlesen: Ton von R-3MI und V-TGM, keine Hinweise aus anderen
-      Protokollen.
+      Protokollen. Am schnellsten in `js/content.js`; im Spiel steht jedes
+      Erstfang-Gespräch auch im Fangregister.
+- [ ] Die Bezüge zu den anderen Protokollen prüfen (Tabelle unter „Kanon und
+      Bezüge“): Ist jeder so gewollt, und verrät keiner zu viel?
+- [ ] Nach dem Abschluss eine Weile weiterangeln: Füllt sich das Register
+      zügig genug? (Ziel: fast jeder Fang ist neu.)
+- [ ] Entscheiden, ob die Schriften weiter von Google Fonts geladen werden
+      sollen (siehe „Gesamtprüfung“).
 - [ ] Auf GitHub Pages veröffentlichen (Branch nach Prüfung zusammenführen)
       und dort einmal von vorn starten.

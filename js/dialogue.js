@@ -40,6 +40,7 @@ const FPDialogue = (() => {
   let shown = 0, full = '', hold = 0, sticky = false;
   let amb = null;            // kind of the current remark
   let sinceTyped = 0;        // how long the current line has been fully visible
+  let skipped = false;
   let onDone = null;
   let reduced = false;
   let live = null;
@@ -86,6 +87,7 @@ const FPDialogue = (() => {
     sinceTyped = 0;
     el.skip.hidden = mode !== 'scene';
     if (live) live.textContent = line.s + ': ' + line.t + (line.sub ? ' — Untertitel: ' + line.sub : '');
+    if (typeof FPAudio !== 'undefined') FPAudio.play(line.s === 'R-3MI' ? 'talkR' : line.s === 'V-TGM' ? 'talkV' : 'talkS');
     document.body.classList.add('dlg-up');
     measure();
   }
@@ -112,7 +114,7 @@ const FPDialogue = (() => {
   function scene(list, done) {
     mode = 'scene';
     lines = (list || []).slice();
-    idx = 0; sticky = false; amb = null;
+    idx = 0; sticky = false; amb = null; skipped = false;
     onDone = done || null;
     if (!lines.length) return finish();
     show(lines[0]);
@@ -166,9 +168,12 @@ const FPDialogue = (() => {
 
   function skip() {
     if (mode !== 'scene') return false;
+    skipped = idx < lines.length - 1;      // skipping the very last line is just reading fast
     finish();
     return true;
   }
+  /* Whether the last scene was cut short with ÜBERSPRINGEN (asked once). */
+  function wasSkipped() { const v = skipped; skipped = false; return v; }
 
   /* Leave without running onDone (main menu mid-scene): the scene
      simply plays again next time. */
@@ -204,7 +209,7 @@ const FPDialogue = (() => {
   function active() { return mode; }
   function speaker() { return mode && lines[idx] ? lines[idx].s : null; }
 
-  return { init, setReduced, scene, ambient, clearAmbient, next, skip, abort, tick, active, speaker, measure, remaining, kind };
+  return { init, setReduced, scene, ambient, clearAmbient, next, skip, abort, tick, active, speaker, measure, remaining, kind, wasSkipped };
 })();
 
 if (typeof window !== 'undefined') window.FPDialogue = FPDialogue;

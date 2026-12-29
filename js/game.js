@@ -45,7 +45,7 @@ const FPGame = (() => {
   let resultsFrom = null;    // 'ending' | 'title' | 'menu'
   let finale = false;        // from the Wels on the hook's last metre to the Fangbescheid
   let idleT = 0, idleNext = 0, idleStage = 0, idleLine = 0;     // standing by the water without casting
-  let zoneHops = 0, hopSaid = false, backSaid = false, retrieveCooldown = 0;
+  let zoneHops = 0, hopSaid = false, backSaid = false, skipSaid = false, helpSaid = false, retrieveCooldown = 0;
 
   // inputs
   let ptrDown = false, keyDown = false, clickHold = false, toggleOn = false;
@@ -277,7 +277,16 @@ const FPGame = (() => {
     UI.primary('next', 'WEITER', 'Leertaste');
     UI.status(C.STATUS.scene);
     A.duck(true);
-    D.scene(lines, () => { A.duck(false); if (done) done(); });
+    D.scene(lines, () => {
+      A.duck(false);
+      const cut = D.wasSkipped();
+      if (done) done();
+      // skipping is always fine; the Anlage mentions it exactly once
+      if (cut && !skipSaid && mode === 'play' && ui === 'idle' && run().tutorialDone && !bossMode() && !D.active() && !UI.count()) {
+        skipSaid = true;
+        D.ambient(pick(C.LINES.skipped), { kind: 'chatter' });
+      }
+    });
   }
 
   function toIdle() {
@@ -310,14 +319,15 @@ const FPGame = (() => {
     run().lastZone = id;
     UI.zones(zone, true);
     const z = C.ZONES.find(x => x.id === id);
-    // after the protocol the spot also says how much it still hides
-    let more = '';
+    // after the protocol the spot says how much it still hides instead
+    // (by then everyone knows what lives where)
+    let text = z.hint;
     if (run().completed) {
       const n = M.unseenInZone(run(), id).length;
-      more = n === 0 ? ' Hier ist alles registriert.' : n === 1 ? ' Hier fehlt noch 1 Eintrag.' : ' Hier fehlen noch ' + n + ' Einträge.';
+      text = n === 0 ? 'Hier ist alles registriert.' : n === 1 ? 'Hier fehlt noch 1 Eintrag.' : 'Hier fehlen noch ' + n + ' Einträge.';
     }
-    UI.status(z.name + ': ' + z.hint + more);
-    statusHold = more ? 4 : 2.5;
+    UI.status(z.name + ': ' + text);
+    statusHold = run().completed ? 4 : 2.5;
     idleT = 0;
     if (zoneHops >= 6 && !hopSaid && !D.active() && run().tutorialDone) { hopSaid = true; D.ambient(pick(C.LINES.zoneHop), { kind: 'chatter' }); }
   }
@@ -714,7 +724,14 @@ const FPGame = (() => {
     });
   }
   function openRegister() { releaseInputs(); UI.renderRegister(save); UI.open('register'); UI.registerOpened(); }
-  function openHelp() { releaseInputs(); UI.renderHelp(); UI.open('help'); }
+  function openHelp() {
+    releaseInputs(); UI.renderHelp();
+    UI.open('help', { onClose: () => {
+      if (helpSaid || mode !== 'play' || ui !== 'idle' || !run().tutorialDone || bossMode() || D.active() || UI.count()) return;
+      helpSaid = true;
+      D.ambient(pick(C.LINES.helped), { kind: 'chatter' });
+    } });
+  }
   function openAchievements() { releaseInputs(); UI.renderAchievements(save); UI.open('achievements'); }
   function openSettings() { releaseInputs(); UI.renderSettings(save, onSetting); UI.open('settings'); }
 

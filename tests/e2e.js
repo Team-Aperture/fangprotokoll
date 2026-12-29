@@ -457,6 +457,16 @@ const SCENARIOS = [
     await play(page, 'mouse', { name: 'post', stop: s => s.run.catches >= 13 && s.ui === 'idle' });
     const s = await snap(page);
     check(s.run.completed && s.perm.zieldaten, 'post-game revoked access');
+    // after the protocol a spot says how much it still hides
+    await page.keyboard.press('2');
+    const hint = (await snap(page)).dom.status;
+    check(/^Offenes Wasser: Hier (fehlen noch \d+ Einträge|fehlt noch 1 Eintrag|ist alles registriert)\.$/.test(hint), 'post-game spot hint: ' + hint);
+    // …and the entry that waited for the end is now a silhouette with a place
+    await page.click('#btnRegister');
+    await page.click('#registerTabs .tab:has-text("FISCHE")');
+    const jw = await page.evaluate(() => { const c = document.querySelector('#registerGrid [data-id="jungwels"]'); return { secret: c.classList.contains('secret'), text: c.textContent }; });
+    check(jw.secret === false || /Jungwels/.test(jw.text), 'Jungwels still hidden after completion: ' + JSON.stringify(jw));
+    await page.keyboard.press('Escape');
     // "Neues Protokoll" keeps the released Zieldaten and achievements
     await page.click('#btnMenu');
     await page.click('#menuList button:has-text("EINSTELLUNGEN")');
@@ -742,8 +752,16 @@ const SCENARIOS = [
     check(answered, 'the bite came before the answer');
     check(maxWait <= 7.0001, 'the wait went past its cap: ' + maxWait);
     check(cutAtBite === null, 'small talk went on over the bite');
-    // 4. standing still for a while: the Anlage notices (game time; the test runs fast)
-    s = await play(page, 'mouse', { name: 'talk', stop: s => s.run.catches >= 4 && s.ui === 'idle' });
+    // 4. skipping a conversation is always possible, loses nothing, and the Anlage mentions it exactly once
+    await play(page, 'mouse', { name: 'talk', stop: s => s.overlay === 'reveal' && s.run.catches >= 4 });
+    await page.click('#revealBtn');
+    await page.waitForFunction(() => window.__fp.snapshot().ui === 'scene');
+    await page.click('#dlgSkip');
+    await page.waitForFunction(() => /GESPRÄCH ÜBERSPRUNGEN/.test(document.getElementById('dlgText').textContent), null, { timeout: 5000 });
+    s = await snap(page);
+    check(s.ui === 'idle' && s.talk.kind === 'chatter', 'the remark about skipping blocks something');
+    check(s.run.beats.bonus4 === true, 'a skipped beat would play again');
+    // 5. standing still for a while: the Anlage notices (game time; the test runs fast)
     const before = s.idleStage;
     await page.waitForFunction((n) => { const x = window.__fp.snapshot(); return x.idleStage > n && x.talk.kind === 'chatter'; }, before, { timeout: 15000 });
     s = await snap(page);

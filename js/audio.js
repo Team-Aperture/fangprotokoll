@@ -143,6 +143,11 @@ const FPAudio = (() => {
     phase()   { [67, 71, 74, 79].forEach((n, i) => tone(midi(n), 0.4, { type: 'square', vol: 0.05, lp: 2200, when: i * 0.09 })); },
     fanfare() { [[67, 0], [71, 0.12], [74, 0.24], [79, 0.4], [83, 0.4], [86, 0.4]].forEach(([n, w]) => tone(midi(n), 0.9, { type: 'triangle', vol: 0.08, when: w })); },
     copy()    { tone(1046, 0.08, { type: 'triangle', vol: 0.07 }); tone(1568, 0.12, { type: 'triangle', vol: 0.06, when: 0.06 }); },
+    // one soft blip per line of dialogue, so that the ear knows who speaks:
+    // R-3MI bright and rising, V-TGM low and level, the Anlage a terminal beep
+    talkR()   { tone(midi(81), 0.07, { type: 'triangle', vol: 0.04 }); tone(midi(86), 0.09, { type: 'triangle', vol: 0.035, when: 0.07 }); },
+    talkV()   { tone(midi(57), 0.1, { type: 'sine', vol: 0.055 }); tone(midi(55), 0.12, { type: 'sine', vol: 0.045, when: 0.09 }); },
+    talkS()   { tone(midi(72), 0.045, { type: 'square', vol: 0.022, lp: 2400 }); tone(midi(72), 0.045, { type: 'square', vol: 0.022, lp: 2400, when: 0.09 }); },
   };
 
   function play(name) { if (soundOn && SFX[name]) { try { SFX[name](); } catch (_) {} } }

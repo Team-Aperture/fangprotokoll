@@ -896,7 +896,7 @@ const FPContent = (() => {
       S('EINTRAG ANGELEGT. DAS FANGREGISTER HAT 50 PLÄTZE. DIE ANLAGE ERWARTET NICHT, DASS SIE ALLE GEFÜLLT WERDEN. SIE ERWÄHNT ES NUR.'),
       V('Every catch counts. Even the silly ones.', 'Jeder Fang zählt. Auch die albernen.'),
       R('Was meinst du mit „albern“? In diesem Becken lebt ein seriöser Fischbestand!'),
-      V('This basin belonged to the Anlage. Give it one more cast.', 'Dieses Becken gehörte der Anlage. Gib ihm noch einen Wurf.'),
+      V('This basin belonged to the Anlage. Things fell in. Cast again.', 'Dieses Becken gehörte der Anlage. Da ist einiges hineingefallen. Wirf noch mal aus.'),
     ],
 
     bonus4: [
@@ -913,7 +913,7 @@ const FPContent = (() => {
       R('Es gibt keinen Fall, in dem nichts fehlt?!'),
       V('Case C. We are fishing.', 'Fall C. Wir angeln.'),
       S('…FALL C IST NICHT VORGESEHEN.'),
-      V('Neither was a basin full of fish. You opened a protocol for it anyway.', 'Ein Becken voller Fische war auch nicht vorgesehen. Ihr habt trotzdem ein Protokoll dafür eröffnet.'),
+      V('Neither was a basin full of fish. The Anlage opened a protocol for it anyway.', 'Ein Becken voller Fische war auch nicht vorgesehen. Die Anlage hat trotzdem ein Protokoll dafür eröffnet.'),
       S('…VERMERK: ANGELN IST ANGELN. KEIN FORMULAR ERFORDERLICH. DIE ANLAGE MÖCHTE NICHT WEITER DARÜBER SPRECHEN.'),
       R('Sie hat die Pausenordnung besiegt. Mit einem Satz! Ich habe dafür mal einen ganzen Antrag gebraucht.'),
     ],
@@ -974,7 +974,7 @@ const FPContent = (() => {
 
     bossRelease: [
       R('Er guckt mich an. V-TGM, er guckt mich an. Was will er?'),
-      V('He is saying goodbye. Wave.', 'Er verabschiedet sich. Wink ihm.'),
+      V('He is saying goodbye. Wave.', 'Er verabschiedet sich. Wink ihm zu.'),
       R('Tschüss, Anomalie! Danke, dass du kein Defekt warst!'),
       S('ANOMALIE FREIGELASSEN. EINSTUFUNG: FISCH. SEHR GROSS. ZUFRIEDEN. DIE ANLAGE HAT KEINE WEITEREN FRAGEN. DAS IST NEU.'),
     ],
@@ -1053,6 +1053,12 @@ const FPContent = (() => {
     ],
     welcomeBack: [
       [S('WILLKOMMEN ZURÜCK. DIE FISCHE HABEN GEWARTET. SIE HATTEN KEINE WAHL.')],
+    ],
+    skipped: [
+      [S('GESPRÄCH ÜBERSPRUNGEN. DIE ANLAGE HAT DEN REST FÜR SICH BEHALTEN. ER WAR GUT.')],
+    ],
+    helped: [
+      [S('HILFE GESCHLOSSEN. DIE ANLAGE HOFFT, SIE WAR HILFREICH. EINE RÜCKFRAGE IST NICHT VORGESEHEN.')],
     ],
     record: [
       [S('NEUES BESTMASS. DER BISHERIGE REKORDHALTER WURDE NICHT INFORMIERT. ER WIRD ES VERKRAFTEN.')],
