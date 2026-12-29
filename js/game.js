@@ -723,7 +723,7 @@ const FPGame = (() => {
       onCopied: (ok) => { if (ok) A.play('copy'); },
     });
   }
-  function openRegister() { releaseInputs(); UI.renderRegister(save); UI.open('register'); UI.registerOpened(); }
+  function openRegister() { releaseInputs(); UI.renderRegister(save, true); UI.open('register'); UI.registerOpened(); }
   function openHelp() {
     releaseInputs(); UI.renderHelp();
     UI.open('help', { onClose: () => {

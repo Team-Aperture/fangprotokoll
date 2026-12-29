@@ -1214,6 +1214,7 @@ const FPContent = (() => {
       'Schilf: ruhige Fische und Kleinkram, gelegentlich etwas Quietschendes. Offenes Wasser: größere Fische, manchmal etwas Rundes. Altes Rohr: Aale, Bodenbewohner und Fundstücke aus der Anlage. Keine Stelle ist schwieriger als eine andere.' ] },
     { h: 'Das Fangregister', p: [
       'Im Becken gibt es 50 verschiedene Fische und Fundstücke. Das Register zeigt für jeden unbekannten Eintrag, an welcher Stelle er meist zu finden ist.',
+      'Ein Druck auf eine Karte klappt die Einzelheiten auf. Bei registrierten Einträgen steht dort auch das Gespräch vom ersten Fang zum Nachlesen.',
       'Niemand muss alle finden: Für den Abschluss reichen die 10.000 Fangpunkte. Wer danach weiterangelt, bekommt bevorzugt, was noch fehlt.',
       'Auf einen neuen Fang folgt ein kurzes Gespräch. Der große Knopf WEITER führt hindurch, ÜBERSPRINGEN beendet es sofort.' ] },
     { h: 'Fangpunkte', p: [

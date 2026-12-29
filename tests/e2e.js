@@ -621,10 +621,44 @@ const SCENARIOS = [
     const waiting = await page.evaluate(() => { const c = document.querySelector('#registerGrid [data-id="jungwels"]'); return c.classList.contains('secret') && c.textContent; });
     check(waiting && /Erst nach dem Abschluss/.test(waiting), 'the entry that waits for the end shows itself: ' + waiting);
     await page.click('#registerGrid [data-id="rotauge"]');
+    // with 50 cards the details open in place: right under the row of the card that was pressed
+    const place = async (id) => page.evaluate((id) => {
+      const d = document.getElementById('registerDetail'), c = document.querySelector('#registerGrid [data-id="' + id + '"]');
+      const dr = d.getBoundingClientRect(), cr = c.getBoundingClientRect();
+      const after = d.nextElementSibling;
+      return { hidden: d.hidden, inGrid: d.parentElement.id === 'registerGrid', gap: Math.round(dr.top - cr.bottom), expanded: c.getAttribute('aria-expanded'),
+        sameRowAfter: !!(after && after.classList.contains('reg-card') && Math.abs(after.getBoundingClientRect().top - cr.top) < 2),
+        open: document.querySelectorAll('#registerGrid .reg-card.open').length };
+    }, id);
+    let pl = await place('rotauge');
+    check(!pl.hidden && pl.inGrid && pl.gap >= 0 && pl.gap <= 16 && pl.expanded === 'true' && pl.open === 1 && !pl.sameRowAfter, 'details are not under their card: ' + JSON.stringify(pl));
     const talk = await page.textContent('#registerDetail .rd-talk');
     check(/BEIM ERSTEN FANG/.test(talk) && /Es guckt genau wie du/.test(talk) && /Slightly judging/.test(talk) && /Leicht urteilend/.test(talk), 'first conversation not in the register: ' + talk);
     await shot(page, 'register-talk');
     await layoutChecks(page, 'register talk');
+    // a second press folds them away; an unknown entry opens the same way and says where to look
+    await page.click('#registerGrid [data-id="rotauge"]');
+    pl = await place('rotauge');
+    check(pl.hidden && !pl.inGrid && pl.expanded === 'false' && pl.open === 0, 'second press does not fold the details: ' + JSON.stringify(pl));
+    await page.click('#registerGrid [data-id="hecht"]');
+    pl = await place('hecht');
+    check(!pl.hidden && pl.inGrid && pl.gap >= 0 && pl.gap <= 16 && !pl.sameRowAfter, 'unknown entry: details not under the card: ' + JSON.stringify(pl));
+    const unk = await page.textContent('#registerDetail');
+    check(/Noch nicht registriert/.test(unk) && /Meist: /.test(unk) && !/Hecht/.test(unk), 'unknown entry tells too much or too little: ' + unk);
+    await layoutChecks(page, 'register unknown');
+    await page.click('#registerDetail .rd-close');
+    check(await page.evaluate(() => document.getElementById('registerDetail').hidden && document.activeElement.dataset.id === 'hecht'), 'ZUKLAPPEN does not return to the card');
+    // leaving the register with an entry open and coming back: a fresh list, nothing left hanging at its end
+    await page.click('#registerGrid [data-id="rotauge"]');
+    await page.keyboard.press('Escape');
+    check((await snap(page)).overlay !== 'register', 'Escape did not close the register');
+    await page.click('#btnRegister');
+    const back = await page.evaluate(() => {
+      const d = document.getElementById('registerDetail');
+      return { hidden: d.hidden, open: document.querySelectorAll('#registerGrid .reg-card.open').length, atEnd: d.parentElement.id === 'registerGrid' && !d.nextElementSibling,
+        scrollTop: document.querySelector('#register .sheet').scrollTop };
+    });
+    check(back.hidden && back.open === 0 && !back.atEnd && back.scrollTop === 0, 'the register comes back with stale details: ' + JSON.stringify(back));
     await page.keyboard.press('Escape');
     // catch 2 is a Fundstück: it goes into the crate, and stays there after a reload
     s = await play(page, 'mouse', { name: 'goals', stop: s => s.run.catches >= 2 && s.ui === 'idle' });
@@ -854,6 +888,43 @@ const SCENARIOS = [
       await ctx.close();
     }
   }, 'quick'],
+
+  ['Dialogleiste: jede Zeile des Spiels bleibt über der Bedienung und im Bild', async (b, base) => {
+    // the tightest screens; every line anywhere in the content, as a scene and as a remark
+    for (const [w, h] of [[360, 640], [320, 568], [640, 360], [568, 320]]) {
+      const { page, errors, ctx } = await newPage(b, base, { viewport: { width: w, height: h } });
+      const tag = w + '×' + h;
+      await page.click('#titleStart');
+      await page.waitForFunction(() => document.body.dataset.mode === 'play');
+      const r = await page.evaluate(async () => {
+        const all = [], seen = new Set();
+        (function walk(o) {
+          if (!o || typeof o !== 'object') return;
+          if (typeof o.s === 'string' && typeof o.t === 'string') { const k = o.s + '|' + o.t; if (!seen.has(k)) { seen.add(k); all.push(o); } return; }
+          (Array.isArray(o) ? o : Object.values(o)).forEach(walk);
+        })(FPContent);
+        const dlg = document.getElementById('dlg'), ctl = document.getElementById('controls');
+        const out = { n: all.length, bad: [], tallest: 0, closest: 1e9 };
+        for (const mode of ['scene', 'ambient']) for (const line of all) {
+          FPDialogue.abort();
+          if (mode === 'scene') FPDialogue.scene([line], () => {}); else FPDialogue.ambient([line], { sticky: true });
+          document.getElementById('dlgText').textContent = line.t;          // typed out
+          await new Promise(res => requestAnimationFrame(res));
+          const d = dlg.getBoundingClientRect(), c = ctl.getBoundingClientRect();
+          out.tallest = Math.max(out.tallest, Math.round(d.height));
+          out.closest = Math.min(out.closest, Math.round(c.top - d.bottom));
+          if (dlg.hidden || d.bottom > c.top + 1 || d.top < 0 || d.bottom > window.innerHeight || dlg.scrollWidth > dlg.clientWidth + 1) out.bad.push(mode + ' ' + line.s + ': ' + line.t.slice(0, 40));
+        }
+        FPDialogue.abort();
+        return out;
+      });
+      check(r.n >= 500, tag + ': only ' + r.n + ' lines found');
+      check(!r.bad.length, tag + ': ' + r.bad.length + ' lines do not fit, e.g. ' + r.bad.slice(0, 3).join(' | '));
+      check(r.tallest <= h * 0.4, tag + ': the dialogue strip takes ' + r.tallest + ' of ' + h + ' px');
+      check(!errors.length, tag + ' console: ' + errors.join(' | '));
+      await ctx.close();
+    }
+  }],
 
   ['Tastatur: Fokus, Esc, Kurztasten, Dialoge schließen sauber', async (b, base) => {
     const { page, errors, ctx } = await newPage(b, base, { viewport: VIEWS.laptop, seed: 9 });

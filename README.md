@@ -13,8 +13,9 @@ gefunden, das ihr gefällt.
 Ein gemütliches kleines Angelabenteuer am Wasser: auswerfen, warten,
 anschlagen, einholen, staunen, und zu jedem Fang haben die beiden etwas zu
 sagen. Im Becken liegen 50 verschiedene Fische und Fundstücke, darunter
-einiges, das aus den anderen Protokollen hineingefallen ist. Am Ende wartet die Anomalie in der Beckenmitte,
-und die ist, wie sich herausstellt, ein Fisch. Ein sehr großer.
+einiges, das aus den anderen Protokollen hineingefallen ist. Am Ende wartet
+die Anomalie in der Beckenmitte, und die ist, wie sich herausstellt, ein
+Fisch. Ein sehr großer.
 
 * **Spieldauer:** etwa 15–25 Minuten beim ersten entspannten Durchlauf
   (Zielwert, kein Minimum; wer schnell lernt, ist schneller fertig).
@@ -285,7 +286,11 @@ Im Register:
   **rechte Gummistiefel** (zeigt sich erst, wenn der linke registriert ist)
   und der **Jungwels** (erst nach dem Abschluss). Solange sie nicht beißen
   können, zählen sie an keiner Stelle als „fehlt hier noch“.
-* Ein registrierter Eintrag zeigt neben Systemtext und Beschreibung das
+* Ein Druck auf eine Karte klappt die Einzelheiten **direkt unter ihrer
+  Reihe** auf, über die ganze Breite; ein zweiter Druck oder ZUKLAPPEN
+  schließt sie wieder. So bleibt man an der Stelle der Liste, an der man
+  war.
+* Ein registrierter Eintrag zeigt dort neben Systemtext und Beschreibung das
   **Gespräch des ersten Fangs** noch einmal zum Nachlesen.
 
 **Sonderfunde (optional).** Zwei seltene Fundstücke liegen außerhalb der 50:
@@ -456,6 +461,11 @@ das Spiel nur `fp_…`-Schlüssel benutzt.
 * **Große, stabile Ziele:** alles mindestens 44 px. Der Hauptknopf ist
   60–64 px hoch. Kein klickbares Element wird durch Hover, Fokus, Druck oder
   Animation verschoben oder skaliert, nur innere Ebenen reagieren.
+* **Der Knopf der Fangkarte ist immer im Bild.** Ist der Text einmal länger
+  als der Bildschirm (sehr kleines Telefon, Zuschlag und Rekord zugleich),
+  scrollt nur der Text: mit dem Finger, dem Mausrad oder den Pfeiltasten.
+  Ein Verlauf am unteren Rand zeigt, dass noch etwas folgt. Im Querformat
+  stehen Bild und Messwerte links, der Text rechts.
 * **Nie nur Farbe:** Bereiche sind beschriftet und gemustert, Zustände
   stehen als Text da (BISS!, ZUG KOMMT, ZU STRAFF, ✓, ✔/○).
 * **Nie nur Ton:** jedes Geräusch hat ein sichtbares Gegenstück (Sprechblase,
@@ -483,7 +493,8 @@ das Spiel nur `fp_…`-Schlüssel benutzt.
 Alles Hörbare entsteht im Browser (Web Audio), wie in KA-II: Auswerfen,
 Platschen, Zupfen, Biss, Rollenklicken (folgt der tatsächlich eingeholten
 Schnur), Warnung, Zug, Landung, Neuentdeckung, Zuschlag, Erfolg, der Wels,
-das Ende; dazu Wasser an der Plattform, tagsüber Vögel, nachts Grillen. Ton
+das Ende; dazu Wasser an der Plattform, tagsüber Vögel, nachts Grillen. Jede
+Dialogzeile beginnt mit einem leisen Ton, je Sprecher einem anderen. Ton
 startet erst nach der ersten Eingabe und folgt den gespeicherten
 Einstellungen.
 
@@ -528,10 +539,10 @@ geschrieben. Ein Test vergleicht byteweise, dass keine Datei kopiert ist
 (er läuft, wenn die Referenz-Repositories unter `../team-aperture/` liegen;
 für diesen Stand ist er gelaufen).
 
-**Bezüge im Spiel.** Mit dem größeren Register sind es mehr geworden: 20 der
-50 Fundstücke und Sonderfunde stammen als *Gegenstände* aus den anderen
-Protokollen. Jeder Witz funktioniert auch ohne Vorwissen; wer die Spiele
-kennt, erkennt zusätzlich etwas wieder.
+**Bezüge im Spiel.** Mit dem größeren Register sind es mehr geworden: 19 der
+25 Fundstücke und einer der beiden Sonderfunde stammen als *Gegenstände* aus
+den anderen Protokollen. Jeder Witz funktioniert auch ohne Vorwissen; wer die
+Spiele kennt, erkennt zusätzlich etwas wieder.
 
 | Protokoll | Bezug im Fangprotokoll | belegt in |
 |---|---|---|
@@ -640,10 +651,12 @@ angesehen. Gefunden und behoben:
 | Zielzeile zeigte im Finale schon „Freies Angeln …“ | Widerspruch zur laufenden Szene | Eigener Text bis zum Fangbescheid |
 | HUD zählte den Wels nicht als Fang, der Fangbescheid schon (12 gegen 13) | Zwei Zahlen für dasselbe | HUD zählt mit |
 | Knopf **FANGBUCH**, überall sonst „Fangregister“; Titel „Kühlbecken 4“, Einführung „Außenbereich 4“ | Uneinheitliche Bezeichnungen | REGISTER; Außenbereich 4 // Ehemaliges Kühlbecken |
+| Titelzeile brach auf dem Telefon mitten im letzten Teil um; im Fangbescheid brachen die Bezeichnungen um statt der langen Werte | unruhiges Bild auf schmalen Bildschirmen | Die Titelzeile bricht nur zwischen ihren Teilen; im Fangbescheid bleiben die Bezeichnungen einzeilig |
 | Harte waagerechte Kante am Ende der Wasserspiegelung | Sichtbarer Streifen quer durchs Becken | Spiegelung läuft weich aus |
 | Glühwürmchen bewegten sich trotz „reduzierter Bewegung“ | Einstellung nicht ganz eingehalten | Stehen still und leuchten ruhig |
 | Thermoskanne stand in der Fundkiste | Überlappung | Steht auf der Seite, zu der V-TGM schaut |
 | **Fangkarte im Querformat und auf kleinen Telefonen**: Mit den längeren Texten passte die Karte nicht mehr auf den Bildschirm; der Knopf FREILASSEN lag unter dem Rand und war nur durch Scrollen der Karte zu erreichen | Auf 640 × 360 bei allen 53 Einträgen, auf 844 × 390 und 360 × 640 bei den längeren. Gefunden hat es der Durchlauf mit Touch im Querformat | Die Karte ist jetzt zweigeteilt: Der Text darf scrollen, der Knopf steht fest darunter. Im Querformat stehen Bild und Messwerte links, der Text rechts; auf niedrigen Bildschirmen weicht das Bild dem Text. Gemessen: in allen acht geprüften Größen ist der Knopf bei jedem Eintrag sichtbar, und die normale Karte passt ohne Scrollen |
+| **Einzelheiten im Register am Ende der Liste**: Mit 50 Karten sprang die Ansicht bei jedem Antippen ans Ende; den Platz in der Liste musste man danach wiedersuchen | Auf dem Telefon bei jeder Karte | Die Einzelheiten klappen unter der Reihe der angetippten Karte auf; das Register öffnet jedes Mal frisch und oben. Die Karten sind dabei wieder als Schaltflächen ausgezeichnet (vorher als Listenpunkte, wodurch ein Bildschirmleser nicht sagte, dass man sie drücken kann) |
 | Schrift im Bild (Schilder, Formulare) hing von der Geräteschrift ab | Text lief beim Wartungsblatt über den Rand | Feste Textbreiten in allen Bildern |
 | Schriftabfrage in jedem Bild der Szene (`getComputedStyle`), toter Code an drei Stellen | unnötige Arbeit | einmal gelesen bzw. entfernt |
 
@@ -726,42 +739,61 @@ automatisch geprüft** und noch von keinem Menschen gespielt worden.
   Extrapunkte). Wartungsblatt nur mit der freigegebenen Zeile. Bremstexte
   fordern nie zum Loslassen auf.
 
-**`tests/e2e.js`: 17 bestanden, 0 fehlgeschlagen** (Chromium 158, headless,
-Spieltempo im Test fünffach; die Dauer ist Echtzeit des Testlaufs):
+**`tests/e2e.js`: 20 bestanden, 0 fehlgeschlagen** (Chromium 158, headless,
+Spieltempo im Test fünffach; die Dauer ist Echtzeit des Testlaufs, zusammen
+rund 15 Minuten):
 
 | Szenario | Größe | Eingabe | Dauer |
 | --- | --- | --- | --- |
-| Vollständiger Durchlauf bis zum Fangbescheid, mit verpasstem Biss | 390 × 844 | Maus, Halten | 74,9 s |
-| Vollständiger Durchlauf | 360 × 640 | Tastatur, Leertaste halten | 65,5 s |
-| Vollständiger Durchlauf | 1280 × 720 | Maus, Einholen: Umschalten | 77,1 s |
-| Vollständiger Durchlauf, weniger Bewegung | 844 × 390 quer | Touch (CDP) | 65,1 s |
-| Kurzlauf mit allen Overlays | 1920 × 1080 | Maus | 17,4 s |
-| Kurzlauf mit allen Overlays | 820 × 1180 Tablet | Touch | 13,8 s |
-| Kurzlauf mit allen Overlays | 640 × 360 quer | Maus | 9,6 s |
-| Neuladen mitten im Drill: nichts doppelt, nichts verloren | 390 × 844 | Maus | 12,1 s |
-| Menü im Drill friert alles ein; Fokus kehrt zurück; verborgener Tab hält an | 1280 × 720 | Maus und Tastatur | 5,0 s |
-| Finale: Neuladen im Riesenwels setzt am Abschnitt fort | 390 × 844 | Maus | 71,8 s |
-| Finale: Festhalten bei den Wellen kostet nur den Abschnitt, Hilfe wird angenommen | 1280 × 720 | Maus | 81,3 s |
-| Nach dem Abschluss: Hauptmenü, Fangbescheid erneut, Neues Protokoll behält Zieldaten | 390 × 844 | Maus | 81,1 s |
-| Speicher beschädigt oder nicht verfügbar: klarer Hinweis, Spiel läuft | 390 × 844 | Maus | 8,6 s |
-| **Neu:** Einholen umschalten: Menü→Erfolge, Register, Hilfe, verborgener Tab, Fensterwechsel, Moduswechsel, Halten über das Menü, pointercancel — danach immer AUS, ein Tippen wieder AN, Fang zählt genau einmal | 1280 × 720 | Maus und Tastatur | 10,6 s |
-| **Neu:** Lernziele je Schritt (auch nach einem Dialog), Register-Kopfzeile, Fundkiste nach Fund und Neuladen, Sonderfund-Reiter, Rekordabzeichen (neu ja, gleich nein) | 390 × 844 | Maus | 12,2 s |
-| **Neu:** Leinenbremse: Leiste, Status und Knopf beim Bremsen, „gelöst“ danach; ohne Bremse wieder ZUG KOMMT — LOSLASSEN! (Spieltempo zweifach) | 1280 × 720 | Maus | 24,0 s |
-| Tastatur: Fokus, Esc, Kurztasten, Dialoge schließen sauber | 1280 × 720 | Tastatur | 2,5 s |
+| Vollständiger Durchlauf bis zum Fangbescheid, mit verpasstem Biss | 390 × 844 | Maus, Halten | 84,5 s |
+| Vollständiger Durchlauf | 360 × 640 | Tastatur, Leertaste halten | 71,7 s |
+| Vollständiger Durchlauf | 1280 × 720 | Maus, Einholen: Umschalten | 93,7 s |
+| Vollständiger Durchlauf, weniger Bewegung | 844 × 390 quer | Touch (CDP) | 72,2 s |
+| Kurzlauf mit allen Overlays | 1920 × 1080 | Maus | 21,8 s |
+| Kurzlauf mit allen Overlays | 820 × 1180 Tablet | Touch | 17,7 s |
+| Kurzlauf mit allen Overlays | 640 × 360 quer | Maus | 9,9 s |
+| Neuladen mitten im Drill: nichts doppelt, nichts verloren | 390 × 844 | Maus | 13,5 s |
+| Menü im Drill friert alles ein; Fokus kehrt zurück; verborgener Tab hält an | 1280 × 720 | Maus und Tastatur | 5,9 s |
+| Finale: Neuladen im Riesenwels setzt am Abschnitt fort | 390 × 844 | Maus | 84,7 s |
+| Finale: Festhalten bei den Wellen kostet nur den Abschnitt, Hilfe wird angenommen | 1280 × 720 | Maus | 103,6 s |
+| Nach dem Abschluss: Hauptmenü, Fangbescheid erneut, Neues Protokoll behält Zieldaten; die Stelle nennt, wie viele Einträge ihr noch fehlen; der Jungwels zeigt sich im Register | 390 × 844 | Maus | 87,7 s |
+| Speicher beschädigt oder nicht verfügbar: klarer Hinweis, Spiel läuft | 390 × 844 | Maus | 9,1 s |
+| Einholen umschalten: Menü→Erfolge, Register, Hilfe, verborgener Tab, Fensterwechsel, Moduswechsel, Halten über das Menü, pointercancel — danach immer AUS, ein Tippen wieder AN, Fang zählt genau einmal | 1280 × 720 | Maus | 12,8 s |
+| Lernziele je Schritt; Register mit 50 Plätzen (Reiterzahlen, verborgene Anomalie und wartende Einträge, Einzelheiten klappen unter der Karte auf und wieder zu, Erstfang-Gespräch zum Nachlesen, nach dem Schließen öffnet das Register frisch); Fundkiste nach Fund und Neuladen; Sonderfund-Reiter; Rekordabzeichen (neu ja, gleich nein) | 390 × 844 | Maus | 15,7 s |
+| Leinenbremse: Leiste, Status und Knopf beim Bremsen, „gelöst“ danach; ohne Bremse wieder ZUG KOMMT — LOSLASSEN! (Spieltempo zweifach) | 1280 × 720 | Maus | 27,6 s |
+| **Neu:** Gespräche: Erstfang kommt als Szene vollständig an; eine Bemerkung übersteht den Wurf, ein Biss beendet sie, die Wartezeit bleibt bei höchstens 7 s; Überspringen wird genau einmal erwähnt; Herumstehen wird bemerkt | 390 × 844 | Maus | 26,6 s |
+| **Neu:** Fangkarte: alle 53 Einträge × 3 Fassungen (normal, mit Zuschlag, mit Zuschlag und Rekord) in 8 Größen: Knopf immer im Bild, normale Karte überall ohne Scrollen, Hinweis „es folgt noch Text“ stimmt; auf 320 × 568 scrollt der lange Text mit der Ende-Taste, der Knopf reagiert auf einen Fingertipp | 320 × 568 bis 1366 × 650 | Touch und Tastatur | 54,6 s |
+| **Neu:** Dialogleiste: alle 531 Zeilen des Spiels, als Szene und als Bemerkung: nie über der Bedienung, nie aus dem Bild, höchstens 40 % der Bildhöhe | 360 × 640, 320 × 568, 640 × 360, 568 × 320 | keine | 73,3 s |
+| Tastatur: Fokus, Esc, Kurztasten, Dialoge schließen sauber | 1280 × 720 | Tastatur | 2,9 s |
 
-Der Regressionstest für den gemeldeten Umschaltfehler wurde gegengeprüft:
-mit der alten `releaseInputs()` schlägt er genau mit dem beschriebenen
-Zustand fehl (Knopf „EINHOLEN: AN“, `aria-pressed="true"`, Rolle steht),
-mit der Korrektur besteht er.
+Zwei der neuen Prüfungen wurden gegengeprüft, also gegen den Stand vor der
+jeweiligen Korrektur gestartet:
+
+* Die Prüfung der Fangkarte schlägt mit dem vorigen Layout genau an der
+  gemeldeten Stelle fehl („the catch card hides its button (button 311–365,
+  card 16–344, screen 360)“ im Kurzlauf 640 × 360). Entdeckt hatte den
+  Fehler der vollständige Durchlauf mit Touch im Querformat, der an einer
+  langen Karte hängen blieb.
+* Der Regressionstest für den Umschaltfehler aus dem Betatest schlägt mit
+  der alten `releaseInputs()` mit dem beschriebenen Zustand fehl (Knopf
+  „EINHOLEN: AN“, `aria-pressed="true"`, Rolle steht) und besteht mit der
+  Korrektur.
 
 In jedem Zustand jedes Szenarios wird außerdem geprüft: keine
 Konsolenfehler (außer den erwarteten 404 der leeren Musikplätze), kein
 waagerechtes Überlaufen, alle Schaltflächen mindestens 44 × 44 px, die
-Dialogleiste nie über der Bedienung, keine Überschneidung im HUD, und die
-Zieldaten erst nach dem Abschluss im Dokument. Die Bildschirmfotos aller
-Zustände wurden zusätzlich angesehen; dabei gefundene Fehler (verdeckte
-Fangkarte, zu kleine Schaltflächen im Querformat, HUD-Überschneidung auf
-360 px) sind behoben und werden jetzt automatisch geprüft.
+Dialogleiste nie über der Bedienung, keine Überschneidung im HUD, der Knopf
+jeder Fangkarte im Bild, und die Zieldaten erst nach dem Abschluss im
+Dokument. Die Bildschirmfotos aller Zustände wurden zusätzlich angesehen;
+dabei gefundene Fehler (verdeckte Fangkarte, zu kleine Schaltflächen im
+Querformat, HUD-Überschneidung auf 360 px, umbrechende Titelzeile,
+Einzelheiten des Registers am Ende der Liste) sind behoben.
+
+Ein Fehler steckte in der Korrektur selbst und fiel erst beim Gegenlesen
+auf: Wer das Register mit aufgeklappter Karte schloss und wieder öffnete,
+bekam die Einzelheiten doch wieder ans Ende der Liste gestellt. Der Test
+dafür wurde zuerst gegen den fehlerhaften Stand gestartet (schlug fehl) und
+besteht seit der Korrektur.
 
 ### Was nicht getestet ist
 

@@ -50,6 +50,9 @@ const FPUI = (() => {
     // under a button that stays put
     el.revealBody.addEventListener('scroll', revealFit, { passive: true });
     window.addEventListener('resize', () => { if (!$('reveal').hidden) revealFit(); });
+    // a late web font changes how long the text is
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!$('reveal').hidden) revealFit(); }).catch(() => {});
+    window.addEventListener('resize', () => { if (regSel && !$('register').hidden && !el.registerDetail.hidden) placeDetail(); });
     $('reveal').addEventListener('keydown', (ev) => {
       const b = el.revealBody;
       if (b.scrollHeight - b.clientHeight < 2) return;
@@ -374,8 +377,11 @@ const FPUI = (() => {
   function secret(run, e) { return e.cat === 'anomalie' || !M.eligible(run, e); }
   function markNew(id) { unviewed.add(id); }
 
-  function renderRegister(save) {
+  /* fresh: the register has just been opened (not merely redrawn), so it
+     starts at the top with nothing unfolded. */
+  function renderRegister(save, fresh) {
     lastSave = save;
+    if (fresh) regSel = null;
     const run = save.run;
     const n = M.discoveredCount(run, false), total = M.REGULAR.length;
     const boss = M.seen(run, M.BOSS_ID), extra = M.specialCount(run);
@@ -401,15 +407,19 @@ const FPUI = (() => {
       el.registerTabs.appendChild(b);
     });
     const filt = tabs.find(t => t.id === regFilter).test;
+    // the panel with the details lives inside the grid, next to its card;
+    // park it outside while the cards are rebuilt
+    el.registerGrid.after(el.registerDetail);
     el.registerGrid.innerHTML = '';
-    el.registerGrid.setAttribute('role', 'list');
+    el.registerGrid.setAttribute('role', 'group');
+    el.registerGrid.setAttribute('aria-label', 'Einträge');
     C.ENTRIES.filter(filt).filter(e => !e.special || M.seen(run, e.id)).forEach(e => {
       const r = run.register[e.id];
       const known = !!(r && r.count > 0);
       const hide = !known && secret(run, e);
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'reg-card' + (known ? '' : ' unknown') + (hide ? ' secret' : '');
-      b.setAttribute('role', 'listitem');
+      b.setAttribute('aria-expanded', 'false');
       b.dataset.id = e.id;
       const name = known ? e.name : '???';
       const meta = known ? (r.count + '× · ' + (e.cat === 'fund' ? 'geborgen' : 'bis ' + cm(r.best))) : whereHint(run, e);
@@ -419,7 +429,8 @@ const FPUI = (() => {
       b.innerHTML = '<span class="reg-art" aria-hidden="true">' + FPArt.svg(hide ? 'unbekannt' : e.id) + '</span>' +
         '<span class="reg-name">' + esc(name) + '</span><span class="reg-meta">' + esc(meta) + '</span>' +
         (unviewed.has(e.id) ? '<span class="reg-new" aria-hidden="true">NEU</span>' : '');
-      b.addEventListener('click', () => { regSel = e.id; renderDetail(save); });
+      // a second press on the same card folds the details away again
+      b.addEventListener('click', () => { regSel = regSel === e.id ? null : e.id; renderDetail(save, true); });
       el.registerGrid.appendChild(b);
     });
     renderDetail(save);
@@ -436,30 +447,66 @@ const FPUI = (() => {
     }).join('') + '</div>';
   }
 
-  function renderDetail(save) {
+  /* The details open in place: under the row of the card that was pressed,
+     across the whole width. With 50 cards a panel at the very end of the
+     list would be a long way from the card it belongs to. */
+  function placeDetail() {
+    const d = el.registerDetail, grid = el.registerGrid;
+    const card = regSel ? grid.querySelector('.reg-card[data-id="' + regSel + '"]') : null;
+    grid.after(d);                                   // out of the grid, so that the rows can be read
+    if (!card) return null;
+    // not laid out (the register is closed): rows cannot be read yet, so stay
+    // with the card; registerOpened() sorts it out once the list is visible
+    if (card.offsetParent === null) { card.after(d); return card; }
+    let last = card;
+    for (let n = card.nextElementSibling; n && n.offsetTop === card.offsetTop; n = n.nextElementSibling) last = n;
+    last.after(d);
+    return card;
+  }
+
+  function renderDetail(save, byUser) {
     const d = el.registerDetail;
-    if (!regSel) { d.hidden = true; d.innerHTML = ''; return; }
     const run = save.run;
-    const e = M.BY_ID[regSel], r = run.register[regSel];
+    el.registerGrid.querySelectorAll('.reg-card').forEach(c => {
+      const on = c.dataset.id === regSel;
+      c.classList.toggle('open', on);
+      c.setAttribute('aria-expanded', on ? 'true' : 'false');
+    });
+    const e = regSel ? M.BY_ID[regSel] : null;
+    if (!e || !placeDetail()) { regSel = null; d.hidden = true; d.innerHTML = ''; el.registerGrid.after(d); return; }
+    const r = run.register[regSel];
     const known = !!(r && r.count > 0);
     d.hidden = false;
+    d.setAttribute('role', 'region');
     d.setAttribute('aria-live', 'polite');
+    d.setAttribute('aria-label', known ? 'Eintrag: ' + e.name : 'Unbekannter Eintrag');
+    const fold = '<button class="ka-btn small rd-close" type="button">ZUKLAPPEN</button>';
     if (!known) {
       const hide = secret(run, e);
       d.innerHTML = '<div class="rd-art' + (hide ? '' : ' rd-shadow') + '" aria-hidden="true">' + FPArt.svg(hide ? 'unbekannt' : e.id) + '</div>' +
         '<div><h3>Noch nicht registriert</h3><p class="rd-sys">' + esc(C.CATS[e.cat].label) + ' · ' + esc(C.RARITY[e.rarity].icon + ' ' + C.RARITY[e.rarity].label) + '</p>' +
-        '<p class="rd-desc">' + esc(whereHint(run, e)) + '.</p></div>';
+        '<p class="rd-desc">' + esc(whereHint(run, e)) + '.</p>' + fold + '</div>';
     } else {
       d.innerHTML = '<div class="rd-art" aria-hidden="true">' + FPArt.svg(e.id) + '</div>' +
         '<div><h3>' + esc(e.name) + '</h3><p class="rd-latin">' + esc(e.latin) + '</p>' +
         '<p class="rd-sys">' + esc(e.system) + '</p><p class="rd-desc">' + esc(e.desc) + '</p>' +
         '<p class="rd-stats">' + esc(C.CATS[e.cat].label) + ' · ' + esc(C.RARITY[e.rarity].icon + ' ' + C.RARITY[e.rarity].label) +
         ' · ' + r.count + '× registriert' + (e.cat !== 'fund' && r.best ? ' · Bestmaß ' + cm(r.best) : '') + ' · Erstfang Nr. ' + r.first + '</p>' +
-        talkHtml(e.first) + '</div>';
+        talkHtml(e.first) + fold + '</div>';
     }
-    if (d.scrollIntoView) d.scrollIntoView({ block: 'nearest' });
+    const id = regSel;
+    d.querySelector('.rd-close').addEventListener('click', () => {
+      regSel = null; renderDetail(save);
+      const c = el.registerGrid.querySelector('.reg-card[data-id="' + id + '"]');
+      if (c) { try { c.focus({ preventScroll: true }); } catch (_) { c.focus(); } if (c.scrollIntoView) c.scrollIntoView({ block: 'nearest' }); }
+    });
+    // only when someone asked for it: bring the panel into view (a tall one from its top)
+    if (byUser && d.scrollIntoView) d.scrollIntoView({ block: 'nearest' });
   }
-  function registerOpened() { setTimeout(() => unviewed.clear(), 0); }
+  function registerOpened() {
+    if (regSel && !el.registerDetail.hidden) placeDetail();
+    setTimeout(() => unviewed.clear(), 0);
+  }
 
   /* ═══ HILFE ═══════════════════════════════════════════════════ */
   function renderHelp() {

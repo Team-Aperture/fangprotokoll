@@ -11,6 +11,8 @@
 @media (max-width: 440px) {
   .hud-points-top .hud-k { display: none; }
   .hud-points-top { justify-content: flex-start; }
+  /* Fangbescheid: "247,0 cm, freigelassen" stays on one line next to its label */
+  .res-table dd { font-size: 14px; }
 }
 @media (max-width: 340px) {
   .hud .hud-v { font-size: 12px; letter-spacing: 0; }
