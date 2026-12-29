@@ -71,6 +71,9 @@
 .reg-art svg { width: 100%; height: 100%; }
 .reg-card.unknown .reg-art svg { filter: brightness(0) opacity(.55); }
 .reg-card.unknown { color: var(--text-dim); }
+.reg-card.secret .reg-art svg { filter: none; opacity: .7; }
+/* a silhouette shows a shape, not the joke written next to it */
+.reg-card.unknown:not(.secret) .reg-art svg text, .reg-detail .rd-shadow svg text { display: none; }
 .reg-name { font-family: var(--font-display); font-weight: 600; font-size: 15px; letter-spacing: .04em; line-height: 1.15; }
 .reg-meta { font-family: var(--font-mono); font-size: 10px; letter-spacing: .08em; color: var(--text-secondary); }
 .reg-new { position: absolute; top: 6px; right: 6px; font-family: var(--font-mono); font-size: 9px; letter-spacing: .1em; color: #1a1206; background: var(--lamp); padding: 1px 5px; }
@@ -81,6 +84,17 @@
 .reg-detail .rd-sys { font-family: var(--font-mono); font-size: 12px; color: #b9d6ee; margin: 6px 0; letter-spacing: .03em; }
 .reg-detail .rd-desc { font-size: 14px; color: var(--text-primary); }
 .reg-detail .rd-stats { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); margin-top: 6px; letter-spacing: .06em; }
+.reg-detail .rd-shadow svg { filter: brightness(0) opacity(.55); }
+.rd-talk { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--bdr-mid); }
+.rd-talk h4 { font-family: var(--font-mono); font-weight: 400; font-size: 10px; letter-spacing: .18em; color: var(--text-dim); margin-bottom: 4px; }
+.rd-line { font-size: 14px; line-height: 1.4; margin-bottom: 4px; padding-left: 8px; border-left: 2px solid var(--accent-system); }
+.rd-line b { font-family: var(--font-mono); font-weight: 400; font-size: 10px; letter-spacing: .14em; color: var(--accent-system); margin-right: 4px; }
+.rd-line i { display: block; color: var(--text-secondary); font-size: 13px; }
+.rd-line[data-speaker="R-3MI"] { border-left-color: var(--accent-r3mi); }
+.rd-line[data-speaker="R-3MI"] b { color: var(--accent-r3mi); }
+.rd-line[data-speaker="V-TGM"] { border-left-color: var(--accent-vtgm); }
+.rd-line[data-speaker="V-TGM"] b { color: var(--accent-vtgm); }
+.rd-line[data-speaker="SYSTEM"] span { font-family: var(--font-mono); font-size: 12px; letter-spacing: .03em; color: #b9d6ee; }
 
 /* ─── HELP / SETTINGS / ACHIEVEMENTS ─────────────────────────── */
 .help-body h3 { font-family: var(--font-mono); font-weight: 400; font-size: 12px; letter-spacing: .18em; color: var(--lamp); margin: 14px 0 4px; }

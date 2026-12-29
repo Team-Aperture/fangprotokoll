@@ -587,7 +587,22 @@ const SCENARIOS = [
     check(s.dom.goal === 'Registriere 10.000 Fangpunkte.', 'main goal: ' + s.dom.goal);
     await page.click('#btnRegister');
     const lead = await page.textContent('#registerLead');
-    check(/^Registriert: 1 \/ 16 reguläre Einträge · Anomalie separat\./.test(lead), 'register lead: ' + lead);
+    check(/^Registriert: 1 \/ 50 reguläre Einträge · Anomalie separat\./.test(lead), 'register lead: ' + lead);
+    // the tabs count, the Anomalie keeps its picture to itself, and the first conversation can be read again
+    const tabs = await page.evaluate(() => [...document.querySelectorAll('#registerTabs .tab')].map(t => t.textContent).join(' | '));
+    check(/ALLE 1\/50/.test(tabs) && /FISCHE 1\/25/.test(tabs) && /FUNDSTÜCKE 0\/25/.test(tabs), 'tab counts: ' + tabs);
+    check(await page.locator('#registerGrid .reg-card').count() === 50, 'the ALLE tab does not show 50 places');
+    await page.click('#registerTabs .tab:has-text("ANOMALIE")');
+    const anomaly = await page.evaluate(() => { const c = document.querySelector('#registerGrid .reg-card'); return { secret: c.classList.contains('secret'), html: c.innerHTML }; });
+    check(anomaly.secret && !/riesenwels-g/.test(anomaly.html) && /Ungeklärt/.test(anomaly.html), 'the register gives the Anomalie away');
+    await page.click('#registerTabs .tab:has-text("FISCHE")');
+    const waiting = await page.evaluate(() => { const c = document.querySelector('#registerGrid [data-id="jungwels"]'); return c.classList.contains('secret') && c.textContent; });
+    check(waiting && /Erst nach dem Abschluss/.test(waiting), 'the entry that waits for the end shows itself: ' + waiting);
+    await page.click('#registerGrid [data-id="rotauge"]');
+    const talk = await page.textContent('#registerDetail .rd-talk');
+    check(/BEIM ERSTEN FANG/.test(talk) && /Es guckt genau wie du/.test(talk) && /Slightly judging/.test(talk) && /Leicht urteilend/.test(talk), 'first conversation not in the register: ' + talk);
+    await shot(page, 'register-talk');
+    await layoutChecks(page, 'register talk');
     await page.keyboard.press('Escape');
     // catch 2 is a Fundstück: it goes into the crate, and stays there after a reload
     s = await play(page, 'mouse', { name: 'goals', stop: s => s.run.catches >= 2 && s.ui === 'idle' });
@@ -681,6 +696,64 @@ const SCENARIOS = [
       return saw.manualText || s.run.catches >= 4;
     } });
     check(saw.manualText, 'manual warning not seen without the brake');
+    check(!errors.length, 'console: ' + errors.join(' | '));
+    await ctx.close();
+  }, 'quick'],
+
+  ['Gespräche: Erstfang als Szene, Bemerkung übersteht den Wurf, Biss beendet sie, Wartezeit bleibt gedeckelt', async (b, base) => {
+    const { page, errors, ctx } = await newPage(b, base, { viewport: VIEWS.phone, seed: 12 });
+    await startFromTitle(page);
+    // 1. the reaction to a new entry is a scene: it waits for the player, line by line, and arrives whole
+    await play(page, 'mouse', { name: 'talk', stop: s => s.overlay === 'reveal' });
+    await page.click('#revealBtn');
+    await page.waitForFunction(() => window.__fp.snapshot().ui === 'scene');
+    check((await snap(page)).dialogue === 'scene', 'the first reaction is not a scene');
+    const lines = [];
+    for (let i = 0; i < 16 && (await snap(page)).ui === 'scene'; i++) {
+      await page.keyboard.press('Space'); await sleep(50);            // completes the line
+      const t = await snap(page);
+      if (t.ui !== 'scene') break;
+      lines.push(t.talk.speaker + ': ' + t.talk.text);
+      if (i === 1) { await shot(page, 'talk-scene'); await layoutChecks(page, 'talk scene'); }
+      await page.keyboard.press('Space'); await sleep(50);            // next line
+    }
+    const all = lines.join(' | ');
+    check(/SYSTEM: ERSTER FANG: ROTAUGE/.test(all) && /Es guckt genau wie du/.test(all) && /Slightly judging/.test(all), 'Rotauge reaction incomplete: ' + all);
+    check(/Every catch counts/.test(all) && /seriöser Fischbestand/.test(all), 'the beat after the first catch did not follow: ' + all);
+    check((await snap(page)).ui === 'idle', 'not back at the water after the scene');
+    // 2. two more catches, each new: each answered by a scene (the bot presses WEITER)
+    let s = await play(page, 'mouse', { name: 'talk', stop: s => s.run.catches >= 3 && s.ui === 'idle' });
+    check(s.run.register === 3, 'three catches, three entries expected, got ' + s.run.register);
+    // 3. small talk started at the water goes on over the cast, the bite waits for the answer (never past the cap) and then ends it
+    await page.evaluate(() => window.__fp.chatter(0));
+    check((await snap(page)).talk.kind === 'chatter', 'small talk did not start');
+    const d = driver(page, 'mouse');
+    await d.tap();
+    let maxWait = 0, answered = false, cutAtBite = null, overCast = false;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 20000) {
+      s = await snap(page);
+      if (s.ui === 'casting' && s.talk.kind === 'chatter') overCast = true;
+      if (s.ui === 'waiting') { maxWait = Math.max(maxWait, s.wait.dur); if (s.talk.speaker === 'V-TGM') answered = true; }
+      if (s.ui === 'bite') { cutAtBite = s.talk.kind; break; }
+      await sleep(20);
+    }
+    check(overCast, 'the cast cut the small talk');
+    check(answered, 'the bite came before the answer');
+    check(maxWait <= 7.0001, 'the wait went past its cap: ' + maxWait);
+    check(cutAtBite === null, 'small talk went on over the bite');
+    // 4. standing still for a while: the Anlage notices (game time; the test runs fast)
+    s = await play(page, 'mouse', { name: 'talk', stop: s => s.run.catches >= 4 && s.ui === 'idle' });
+    const before = s.idleStage;
+    await page.waitForFunction((n) => { const x = window.__fp.snapshot(); return x.idleStage > n && x.talk.kind === 'chatter'; }, before, { timeout: 15000 });
+    s = await snap(page);
+    check(s.ui === 'idle' && !s.overlay, 'the remark blocked something');
+    await shot(page, 'talk-idle');
+    await layoutChecks(page, 'talk idle');
+    // …and a cast still works at once
+    await d.tap(); await sleep(150);
+    check(['casting', 'waiting'].includes((await snap(page)).ui), 'could not cast while the Anlage was talking');
+    check((await snap(page)).canon === 0, 'canon guard logged lines');
     check(!errors.length, 'console: ' + errors.join(' | '));
     await ctx.close();
   }, 'quick'],

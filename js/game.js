@@ -43,6 +43,9 @@ const FPGame = (() => {
   let biteNag = 0, nagged = false;
   let earlyCooldown = 0;
   let resultsFrom = null;    // 'ending' | 'title' | 'menu'
+  let finale = false;        // from the Wels on the hook's last metre to the Fangbescheid
+  let idleT = 0, idleNext = 0, idleStage = 0, idleLine = 0;     // standing by the water without casting
+  let zoneHops = 0, hopSaid = false, backSaid = false, retrieveCooldown = 0;
 
   // inputs
   let ptrDown = false, keyDown = false, clickHold = false, toggleOn = false;
@@ -130,6 +133,7 @@ const FPGame = (() => {
       }
     }
     if (bossMode()) return C.OBJECTIVES.boss;
+    if (finale) return C.OBJECTIVES.ending;
     if (r.completed) return C.OBJECTIVES.post;
     return C.OBJECTIVES.main;
   }
@@ -151,6 +155,7 @@ const FPGame = (() => {
 
   /* ═══ TITLE ═══════════════════════════════════════════════════ */
   function showTitle() {
+    finale = false;
     abortCast();
     D.abort();
     UI.closeAll();
@@ -240,6 +245,7 @@ const FPGame = (() => {
   }
 
   function continuePost() {
+    finale = false;
     enterPlay();
     const r = run();
     if (!r.beats.postgame) scene('postgame', () => { r.beats.postgame = true; persist(); toIdle(); });
@@ -249,7 +255,9 @@ const FPGame = (() => {
   function announceBoss(prefix) {
     shadowFlash = 1;
     A.play('boss');
-    scene(prefix.concat(C.SCENES.bossAnnounce), () => {
+    // the catch that crossed the threshold may also have paid a Zuschlag
+    const late = lastRes && lastRes.bonus && run().seq === lastRes.seq ? C.SCENES.bonusLate : [];
+    scene(prefix.concat(late, C.SCENES.bossAnnounce), () => {
       const r = run();
       r.beats.bossAnnounce = true;
       r.boss.announced = true;
@@ -290,19 +298,28 @@ const FPGame = (() => {
     UI.goal(goalText());
     UI.hud(save);
     A.setMood(music());
+    idleT = 0; idleNext = IDLE_FIRST;
     if (!run().tutorialDone) D.ambient(C.TUTORIAL.cast, { hold: true });
     if (pendingAid) offerAid();
   }
 
   function pickZone(id) {
     if (ui !== 'idle' || bossMode() || !M.ZONE_IDS.includes(id)) return;
-    if (id !== zone) A.play('select');
+    if (id !== zone) { A.play('select'); zoneHops += 1; }
     zone = id;
     run().lastZone = id;
     UI.zones(zone, true);
     const z = C.ZONES.find(x => x.id === id);
-    UI.status(z.name + ': ' + z.hint);
-    statusHold = 2.5;
+    // after the protocol the spot also says how much it still hides
+    let more = '';
+    if (run().completed) {
+      const n = M.unseenInZone(run(), id).length;
+      more = n === 0 ? ' Hier ist alles registriert.' : n === 1 ? ' Hier fehlt noch 1 Eintrag.' : ' Hier fehlen noch ' + n + ' Einträge.';
+    }
+    UI.status(z.name + ': ' + z.hint + more);
+    statusHold = more ? 4 : 2.5;
+    idleT = 0;
+    if (zoneHops >= 6 && !hopSaid && !D.active() && run().tutorialDone) { hopSaid = true; D.ambient(pick(C.LINES.zoneHop), { kind: 'chatter' }); }
   }
   function cycleZone(dir) {
     const ids = M.ZONE_IDS;
@@ -328,6 +345,7 @@ const FPGame = (() => {
     persist();
     nagged = false; biteNag = 0; toggleOn = false; clickHold = false;
     banterState.casts += 1;
+    zoneHops = 0;
     brakeUI.reset();
     A.play('cast');
     setUI('casting');
@@ -337,7 +355,7 @@ const FPGame = (() => {
     UI.status(C.STATUS.casting);
     if (tutorial) D.ambient(C.TUTORIAL.wait, { hold: true });
     else if (boss) D.ambient(C.BOSS.cast);
-    else D.clearAmbient();
+    // otherwise a remark in progress simply goes on over the cast
   }
 
   function retrieve() {
@@ -346,6 +364,10 @@ const FPGame = (() => {
     toIdle();
     UI.status(C.STATUS.retrieved + ' ' + C.STATUS.idle);
     statusHold = 2;
+    if (run().tutorialDone && !bossMode() && !D.active() && retrieveCooldown <= 0 && rand() < 0.5) {
+      retrieveCooldown = 40;
+      D.ambient(pick(C.LINES.retrieved), { kind: 'chatter' });
+    }
   }
 
   function abortCast() {
@@ -391,8 +413,8 @@ const FPGame = (() => {
         SC.splash(t.x, t.y, fishing.boss ? 1.4 : 0.8);
         setUI('waiting');
         UI.status(C.STATUS.waiting);
-        if (!fishing.tutorial && !fishing.boss && !banter()) {
-          if (rand() < 0.3) D.ambient(pick(r.completed && rand() < 0.5 ? C.LINES.postgame : C.LINES.waiting));
+        if (!fishing.tutorial && !fishing.boss && !D.active() && !banter(2)) {
+          if (rand() < 0.3) D.ambient(pick(r.completed && rand() < 0.5 ? C.LINES.postgame : C.LINES.waiting), { kind: 'chatter' });
         }
         break;
       case 'nibble':
@@ -415,7 +437,7 @@ const FPGame = (() => {
         break;
       case 'early':
         A.play('early');
-        if (earlyCooldown <= 0) { D.ambient(pick(C.LINES.early)); earlyCooldown = 4; }
+        if (earlyCooldown <= 0) { D.ambient(pick(C.LINES.early)); earlyCooldown = 6; }
         break;
       case 'missed':
         A.play('miss');
@@ -547,6 +569,7 @@ const FPGame = (() => {
     if (f.totalOverloads === 0) r.assist.trouble = Math.max(0, r.assist.trouble - 1);
     r.tutorialDone = true;
     if (res.isBoss) {
+      finale = true;
       r.completed = true;
       save.perm.zieldaten = true;
       save.perm.completions += 1;
@@ -566,7 +589,7 @@ const FPGame = (() => {
       UI.toast('ERFOLG', a.name + ' — ' + a.desc, 'ach', 6);
     });
     if (fresh.length) A.play('achieve');
-    lastRes = res; lastSize = size;
+    lastRes = res; lastSize = size; lastRes.seq = r.seq;
     if (res.isBoss) scene('bossReveal', showReveal);
     else showReveal();
   }
@@ -591,6 +614,8 @@ const FPGame = (() => {
     const r = run();
     const res = lastRes;
     if (res.isBoss) { scene('bossRelease', startEnding); return; }
+    // The reaction to a new entry is a short scene, so its punchline
+    // always arrives. Whatever story beat is due follows in the same go.
     const intro = res.isNew ? (res.entry.first || []) : [];
     const beat = M.nextBeat(r);
     if (beat === 'bossAnnounce') { announceBoss(intro); return; }
@@ -599,25 +624,50 @@ const FPGame = (() => {
       scene(intro.concat(C.SCENES[beat]), () => { r.beats[beat] = true; persist(); toIdle(); });
       return;
     }
+    if (intro.length) { scene(intro, toIdle); return; }
     toIdle();
-    if (intro.length) D.ambient(intro);
-    else if (res.entry.repeat && res.entry.repeat.length && rand() < 0.45) D.ambient(pick(res.entry.repeat));
+    // a repeat: one remark at most, and it may be cut by the next bite
+    if (res.record && rand() < 0.6) D.ambient(pick(C.LINES.record), { kind: 'chatter' });
+    else if (res.entry.repeat && res.entry.repeat.length && rand() < 0.55) D.ambient(pick(res.entry.repeat), { kind: 'chatter' });
     else banter();
   }
 
-  /* ─── banter: optional, rare, never twice, never over a bite ── */
+  /* ─── banter: optional, rare, never twice, stopped by a bite ──
+     maxLines keeps an exchange short enough for the place it starts:
+     at the splash only two-liners fit before the bite (the wait may
+     stretch to its usual cap for them, never beyond). */
   const banterState = { left: [], last: -1, cooldown: 0, casts: 0 };
-  function banter() {
+  function banter(maxLines, sure) {
     const r = run();
     if (!r.tutorialDone || bossMode() || D.active() || UI.count()) return false;
-    if (banterState.cooldown > 0 || banterState.casts < 2 || rand() >= 0.35) return false;
+    if (banterState.cooldown > 0 || banterState.casts < 2) return false;
+    if (!sure && rand() >= 0.35) return false;
     if (!banterState.left.length) {
       banterState.left = C.BANTER.map((_, i) => i).filter(i => i !== banterState.last);
     }
-    const i = banterState.left.splice(Math.floor(rand() * banterState.left.length), 1)[0];
+    const fits = banterState.left.filter(i => !maxLines || C.BANTER[i].length <= maxLines);
+    if (!fits.length) return false;
+    const i = fits[Math.floor(rand() * fits.length)];
+    banterState.left.splice(banterState.left.indexOf(i), 1);
     banterState.last = i; banterState.cooldown = 75; banterState.casts = 0;
-    D.ambient(C.BANTER[i]);
+    D.ambient(C.BANTER[i], { kind: 'chatter' });
     return true;
+  }
+
+  /* Standing by the water without casting. After a while the two start
+     talking, or the Anlage remarks on the stillness, in turn. Nobody
+     has to react, and a cast simply carries the remark along. */
+  const IDLE_FIRST = 16, IDLE_EVERY = 38;
+  function lingering(dt) {
+    if (ui !== 'idle' || mode !== 'play' || UI.count() || !run().tutorialDone || bossMode()) return;
+    if (D.active()) return;
+    idleT += dt;
+    if (idleT < idleNext) return;
+    idleNext = idleT + IDLE_EVERY;
+    const turn = idleStage++;
+    if (turn % 2 === 1 && banter(0, true)) return;
+    if (idleLine < C.IDLE.length) D.ambient(C.IDLE[idleLine++], { kind: 'chatter' });
+    else banter(0, true);
   }
 
   /* ─── the end, and after ───────────────────────────────────── */
@@ -814,7 +864,13 @@ const FPGame = (() => {
     document.getElementById('btnMenu').addEventListener('click', openMenu);
     document.getElementById('btnNewRun').addEventListener('click', confirmNewRun);
     document.getElementById('btnWipe').addEventListener('click', confirmWipe);
-    el.pausedResume.addEventListener('click', () => UI.close('paused'));
+    el.pausedResume.addEventListener('click', () => {
+      UI.close('paused');
+      if (!backSaid && run().tutorialDone && !D.active() && fishing && fishing.state === 'waiting') {
+        backSaid = true;
+        D.ambient(pick(C.LINES.welcomeBack), { kind: 'chatter' });
+      }
+    });
 
     // Zone radios: arrow keys move the choice (and the focus) as in any radio group.
     el.zonePicker.addEventListener('keydown', (e) => {
@@ -915,7 +971,11 @@ const FPGame = (() => {
     shadowFlash = Math.max(0, shadowFlash - real * 0.12);
     statusHold = Math.max(0, statusHold - real);
     earlyCooldown = Math.max(0, earlyCooldown - dt);
-    if (!paused) banterState.cooldown = Math.max(0, banterState.cooldown - real);
+    if (!paused) {
+      banterState.cooldown = Math.max(0, banterState.cooldown - real);
+      retrieveCooldown = Math.max(0, retrieveCooldown - real);
+      lingering(dt);
+    }
 
     measureInsets();
     const light = lightFor();
@@ -932,6 +992,9 @@ const FPGame = (() => {
     if (pending) { pending.t -= dt; if (pending.t <= 0) { const fn = pending.fn; pending = null; fn(); } }
     if (releaseT >= 0) { releaseT += dt / 1.1; if (releaseT >= 1) afterRelease(); }
     if (fishing) {
+      // small talk in progress asks the bite to wait until it has been read
+      // (the model caps that at the longest wait there ever is)
+      if (fishing.state === 'waiting' && D.kind() === 'chatter') fishing.extendWait(D.remaining());
       fishing.setReel(REELING.includes(fishing.state) && reelWanted());
       let left = dt;
       while (left > 1e-6 && fishing) {
@@ -1005,14 +1068,16 @@ const FPGame = (() => {
   /* The Fundkiste shows what has been recovered: one of each, in the
      order found, rebuilt from the register (so a reload shows the same).
      The find that is still on its way to the crate is not in it yet. */
+  const CRATE_TOP = 7;
   let crateKey = '', crateList = [];
   function crateContents(r, phase, f) {
     const flying = (phase === 'reveal' || phase === 'release' || phase === 'landing') && f ? f.entryId : null;
     const key = r.seq + ':' + (flying || '');
     if (key !== crateKey) {
       crateKey = key;
+      // the latest finds lie on top; the older ones are further down
       crateList = C.ENTRIES.filter(e => e.cat === 'fund' && M.seen(r, e.id) && e.id !== flying)
-        .sort((a, b) => r.register[a.id].first - r.register[b.id].first).map(e => e.id);
+        .sort((a, b) => r.register[a.id].first - r.register[b.id].first).map(e => e.id).slice(-CRATE_TOP);
     }
     return crateList;
   }
@@ -1058,6 +1123,8 @@ const FPGame = (() => {
   /* ═══ TEST HOOKS (only with ?test) ════════════════════════════ */
   function exposeTestHooks() {
     window.__fp = {
+      /* start a given exchange as small talk, as the game itself would */
+      chatter(i) { return D.ambient(C.BANTER[i], { kind: 'chatter' }); },
       snapshot() {
         const f = fishing, r = run();
         return {
@@ -1072,6 +1139,9 @@ const FPGame = (() => {
               kind: btn.dataset.kind, warn: el.warn.hidden ? null : el.warnText.textContent, status: el.status.textContent };
           })(),
           crate: crateList.slice(),
+          talk: { kind: D.kind(), speaker: D.speaker(), remaining: D.remaining(), text: document.getElementById('dlgText').textContent },
+          wait: f ? { t: f.t, dur: f.waitDur } : null,
+          idleStage,
           run: { points: r.points, catches: r.catches, seq: r.seq, completed: r.completed, boss: Object.assign({}, r.boss),
             tutorialDone: r.tutorialDone, introSeen: r.introSeen, register: Object.keys(r.register).length, beats: Object.assign({}, r.beats),
             assist: Object.assign({}, r.assist) },

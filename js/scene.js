@@ -35,6 +35,7 @@ const FPScene = (() => {
   let light = 0.1, lightTarget = 0.1;
   let reduced = false;
   let farCache = null, farKey = '';
+  let monoFont = '';
   const imgs = {};
   const ripples = [], drops = [], ambientFish = [], fireflies = [], clouds = [], puffs = [];
   let seedR = 12345;
@@ -47,7 +48,14 @@ const FPScene = (() => {
     { t: 0.80, top: '#2e395a', mid: '#775d76', hor: '#d38a6b', water: '#3b5661', deep: '#0f1e27', haze: '#97717e', sil: '#252937', shore: '#1d2420', sun: '#ff9a6a' },
     { t: 1.00, top: '#0a1124', mid: '#19203b', hor: '#363d5c', water: '#1a2a38', deep: '#060c14', haze: '#283048', sil: '#0f131d', shore: '#0c110f', sun: '#cfe0ff' },
   ];
-  function hex(c) { const n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  /* Reads '#rrggbb' and 'rgb(r,g,b)' alike: the palette itself is made
+     of mixed colours, and mixing one of those again must not turn it
+     black. */
+  function hex(c) {
+    if (c[0] !== '#') { const m = c.match(/[\d.]+/g) || [0, 0, 0]; return [Math.round(+m[0]), Math.round(+m[1]), Math.round(+m[2])]; }
+    const n = parseInt(c.slice(1), 16);
+    return [n >> 16 & 255, n >> 8 & 255, n & 255];
+  }
   function mix(a, b, t) { const A = hex(a), B = hex(b); return `rgb(${Math.round(A[0] + (B[0] - A[0]) * t)},${Math.round(A[1] + (B[1] - A[1]) * t)},${Math.round(A[2] + (B[2] - A[2]) * t)})`; }
   function rgba(c, a) { const m = c.match(/\d+/g) || hex(c); return `rgba(${m[0]},${m[1]},${m[2]},${a})`; }
   function pal(v) {
@@ -230,8 +238,20 @@ const FPScene = (() => {
     g.beginPath(); g.moveTo(0, base + 4);
     for (let xx = 0; xx <= W + 10; xx += 10) g.lineTo(xx, base - 6 - Math.abs(Math.sin(xx * 0.013) * 7 + Math.sin(xx * 0.041) * 4) * u);
     g.lineTo(W, base + 4); g.closePath(); g.fill();
-    g.fillStyle = mix(P.shore, '#000000', 0.25);
-    for (let k = 0; k < 9; k++) { const bx = (k / 9) * W + 20; g.beginPath(); g.ellipse(bx, base - 10 * u, (14 + (k % 3) * 8) * u, (11 + (k % 2) * 6) * u, 0, 0, Math.PI * 2); g.fill(); }
+    // bushes along the far bank: clumps in the haze, no two alike
+    let s4 = 31;
+    const r4 = () => { s4 = (s4 * 48271) % 2147483647; return s4 / 2147483647; };
+    for (let k = 0; k < 12; k++) {
+      const bx = (k + 0.15 + r4() * 0.7) / 12 * W;
+      const bw = (9 + r4() * 13) * u, bh = (6 + r4() * 8) * u;
+      g.fillStyle = mix(P.shore, P.haze, 0.16 + r4() * 0.14);
+      for (let j = 0; j < 3; j++) {
+        const mid = j === 1;
+        g.beginPath();
+        g.ellipse(bx + (j - 1) * bw * 0.62, base - 4 * u - bh * (mid ? 0.8 : 0.45), bw * (mid ? 0.78 : 0.6), bh * (mid ? 1 : 0.72), 0, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
     g.strokeStyle = mix(P.shore, P.haze, 0.3); g.lineWidth = 1;
     for (let xx = W * 0.05; xx < W * 0.5; xx += 16 * u) { g.beginPath(); g.moveTo(xx, base - 2); g.lineTo(xx, base - 9 * u); g.stroke(); }
     g.beginPath(); g.moveTo(W * 0.05, base - 7 * u); g.lineTo(W * 0.5, base - 7 * u); g.stroke();
@@ -313,8 +333,8 @@ const FPScene = (() => {
     const reflH = Math.min(hz, (H - hz) * 0.6);
     const slices = reduced ? 10 : 22;
     ctx.save();
-    ctx.globalAlpha = 0.32;
     for (let i = 0; i < slices; i++) {
+      ctx.globalAlpha = 0.34 * Math.pow(1 - i / slices, 1.5);
       const y0 = (i / slices) * reflH, y1 = ((i + 1) / slices) * reflH;
       const off = Math.sin(time * 1.1 + i * 0.7) * (1 + i * 0.25) * (reduced ? 0.3 : 1);
       const sy = (hz - y1) * dpr, sh = (y1 - y0) * dpr;
@@ -326,10 +346,6 @@ const FPScene = (() => {
       ctx.restore();
     }
     ctx.restore();
-    // fade the reflection into the water
-    const fg = ctx.createLinearGradient(0, hz, 0, hz + reflH);
-    fg.addColorStop(0, rgba(P.water, 0.05)); fg.addColorStop(1, rgba(P.water, 0.9));
-    ctx.fillStyle = fg; ctx.fillRect(0, hz, W, reflH);
     // horizon line
     ctx.fillStyle = rgba(P.hor, 0.35); ctx.fillRect(0, hz, W, 1.5);
 
@@ -441,10 +457,11 @@ const FPScene = (() => {
     ctx.strokeStyle = rgba(P.hor, 0.5); ctx.lineWidth = 2;
     const tw = Math.sin(time * 5) * 1.5;
     ctx.beginPath(); ctx.moveTo(p.x - r * 0.5, p.y + r * 0.45); ctx.quadraticCurveTo(p.x - r * 0.7 + tw, p.y + r * 0.9, p.x - r * 0.75, p.y + r * 1.15); ctx.stroke();
-    if (!reduced && rnd() < 0.05) ripple(p.x - r * 0.75, p.y + r * 1.2, 0.15);
+    if (!reduced && rnd() < 0.04) ripple(p.x - r * 0.75, p.y + r * 1.2, 0.15);
     // sign
     ctx.fillStyle = '#d9cfae'; ctx.fillRect(p.x - r * 1.45, p.y - r * 1.35, r * 0.95, r * 0.42);
-    ctx.fillStyle = '#2c3a48'; ctx.font = `${Math.max(7, r * 0.2)}px ${getComputedStyle(document.body).getPropertyValue('--font-mono') || 'monospace'}`;
+    if (!monoFont) monoFont = getComputedStyle(document.body).getPropertyValue('--font-mono') || 'monospace';
+    ctx.fillStyle = '#2c3a48'; ctx.font = `${Math.max(7, r * 0.2)}px ${monoFont}`;
     ctx.textBaseline = 'middle'; ctx.fillText('AUSLASS 4-B', p.x - r * 1.4, p.y - r * 1.14, r * 0.85);
   }
 
@@ -531,10 +548,10 @@ const FPScene = (() => {
   function drawFireflies(P, dt) {
     const a = smooth(0.8, 1, light);
     fireflies.forEach(f => {
-      f.ph += dt * f.sp;
+      if (!reduced) f.ph += dt * f.sp;
       const x = (f.u * W + Math.sin(f.ph * 0.7) * 30) % W;
       const y = L.horizon + 10 + f.v * L.band * 0.7 + Math.cos(f.ph) * 12;
-      const blink = Math.max(0, Math.sin(f.ph * 2.3));
+      const blink = reduced ? 0.6 : Math.max(0, Math.sin(f.ph * 2.3));
       ctx.fillStyle = `rgba(214,255,140,${0.9 * a * blink})`;
       ctx.beginPath(); ctx.arc(x, y, 1.6, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = `rgba(214,255,140,${0.18 * a * blink})`;
@@ -617,7 +634,7 @@ const FPScene = (() => {
     drawCrateRim(cx, y - cs, cs * 1.3, cs, v.crate || []);
     // thermos
     if (v.drinks) {
-      const tx = clamp(L.vt.x + (L.vt.face > 0 ? -1 : 1) * L.rH * 0.34, 10, W - 20), th = L.rH * 0.16;
+      const tx = clamp(L.vt.x + L.vt.face * L.rH * 0.30, 10, W - 20), th = L.rH * 0.16;
       ctx.fillStyle = '#2a4a58'; ctx.fillRect(tx - th * 0.18, y - th, th * 0.36, th);
       ctx.fillStyle = '#c0322c'; ctx.fillRect(tx - th * 0.2, y - th - th * 0.18, th * 0.4, th * 0.18);
     }

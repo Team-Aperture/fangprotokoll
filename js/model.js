@@ -32,7 +32,7 @@ const FPModel = (() => {
   const BY_ID = {};
   C.ENTRIES.forEach(e => { BY_ID[e.id] = e; });
   const REGULAR = C.ENTRIES.filter(e => e.cat !== 'anomalie' && !e.special);
-  // optional Sonderfunde: outside the 16, outside every count and goal
+  // optional Sonderfunde: outside the 50, outside every count and goal
   const SPECIAL = C.ENTRIES.filter(e => e.special);
   const BOSS_ID = 'riesenwels';
   const TUTORIAL_ID = 'rotauge';
@@ -122,27 +122,38 @@ const FPModel = (() => {
     return REGULAR.filter(e => seen(run, e.id)).length + (includeBoss && seen(run, BOSS_ID) ? 1 : 0);
   }
   function specialCount(run) { return SPECIAL.filter(e => seen(run, e.id)).length; }
-  function unseenInZone(run, zone) { return REGULAR.filter(e => (e.zones[zone] || 0) > 0 && !seen(run, e.id)); }
+  /* Two entries wait for something: the right boot for the left one,
+     the young Wels for the end of the protocol. Until then they do
+     not bite and are not counted as missing at a spot. */
+  function eligible(run, e) {
+    if (e.needs && !seen(run, e.needs)) return false;
+    if (e.postOnly && !run.completed) return false;
+    return true;
+  }
+  function unseenInZone(run, zone) {
+    return REGULAR.filter(e => (e.zones[zone] || 0) > 0 && !seen(run, e.id) && eligible(run, e));
+  }
 
   /* ═══ WHAT BITES ══════════════════════════════════════════════
      1. The very first catch is the tutorial Rotauge. Always.
      2. Catch 2 is a Fundstück, catch 3 an interesting fish (unseen,
         preferably not common). Bad luck cannot hide the variety.
-     3. After completion, every third catch without a new entry is
-        forced to an unseen entry of the chosen spot (if it has one).
-     4. Otherwise: zone weight × rarity × unseen bias, with the last
-        two catches excluded in the first run (no instant repeats).
-     5. Rarely, from the 5th catch on, an optional Sonderfund that
+     3. Rarely, from the 5th catch on, an optional Sonderfund that
         has not been found yet takes the place of the ordinary pick.
         Found once, never again. Worth at least the minimum points,
-        so the twelve-catch guarantee is untouched. */
+        so the twelve-catch guarantee is untouched.
+     4. After completion the register fills without a grind: as long
+        as the chosen spot still holds something unknown, most catches
+        are new, and two repeats never follow each other.
+     5. Otherwise: zone weight × rarity × unseen bias, with the last
+        two catches excluded in the first run (no instant repeats). */
   const RARITY_W = { gewoehnlich: 1, ungewoehnlich: 0.62, selten: 0.34, legendaer: 0 };
 
   function selectCatch(run, zone, rng) {
     if (!ZONE_IDS.includes(zone)) zone = 'schilf';
     if (run.catches === 0 && !seen(run, TUTORIAL_ID)) return TUTORIAL_ID;
 
-    const inZone = REGULAR.filter(e => (e.zones[zone] || 0) > 0);
+    const inZone = REGULAR.filter(e => (e.zones[zone] || 0) > 0 && eligible(run, e));
     const pickFrom = (list) => {
       if (!list.length) return null;
       const ws = list.map(e => (e.zones[zone] || 0.5) * (RARITY_W[e.rarity] || 1) * (seen(run, e.id) ? 1 : 3));
@@ -163,26 +174,32 @@ const FPModel = (() => {
         const id = pickFrom(interesting) || pickFrom(fish);
         if (id) return id;
       }
-    } else if (run.sinceNew >= 2) {
-      const id = pickFrom(unseenInZone(run, zone));
-      if (id) return id;
     }
 
-    const bias = run.completed ? 3 + run.sinceNew * 2 : 3;
+    const special = pickSpecial(run, zone, rng);
+    if (special) return special;
+
+    if (run.completed) {
+      const open = inZone.filter(e => !seen(run, e.id));
+      if (open.length && (run.sinceNew >= 1 || rng.next() < POST_NEW)) {
+        const id = pickFrom(open);
+        if (id) return id;
+      }
+    }
+
     const recent = run.completed ? run.recent.slice(-1) : run.recent.slice(-2);
     const weights = inZone.map(e => {
       let w = (e.zones[zone] || 0) * (RARITY_W[e.rarity] || 1);
-      if (!seen(run, e.id)) w *= bias;
+      if (!seen(run, e.id)) w *= 3;
       if (recent.includes(e.id)) w = 0;
       return w;
     });
     let pick = weightedPick(inZone, weights, rng);
     if (!pick) pick = weightedPick(inZone, inZone.map(e => e.zones[zone] || 0), rng);
-    const special = pickSpecial(run, zone, rng);
-    if (special) return special;
     return pick ? pick.id : TUTORIAL_ID;
   }
-  const SPECIAL_CHANCE = { run: 0.06, post: 0.18 };
+  const POST_NEW = 0.75;
+  const SPECIAL_CHANCE = { run: 0.06, post: 0.12 };
   function pickSpecial(run, zone, rng) {
     if (run.catches < 4) return null;
     const open = SPECIAL.filter(e => (e.zones[zone] || 0) > 0 && !seen(run, e.id));
@@ -383,6 +400,17 @@ const FPModel = (() => {
       return false;
     }
 
+    /* A remark in progress may ask the bite to wait until it has been
+       read. Never beyond the cap that every wait obeys, never for the
+       tutorial or the Wels, and never shorter than planned. */
+    extendWait(seconds) {
+      if (this.state !== 'waiting' || this.tutorial || this.boss) return false;
+      const want = Math.min(TUNE.waitCap, this.t + Math.max(0, seconds || 0));
+      if (want <= this.waitDur) return false;
+      this.waitDur = want;
+      return true;
+    }
+
     step(dt) {
       if (!(dt > 0)) return this.drain();
       dt = Math.min(dt, 0.1);   // a long frame is split by the caller; never a jump
@@ -527,7 +555,10 @@ const FPModel = (() => {
       runde: seen(run, 'boje'),
       wichtig: seen(run, 'schraube'),
       kaffee: seen(run, 'kaffeetasse'),
+      nein: seen(run, 'puzzleteil'),
+      paar: seen(run, 'stiefel') && seen(run, 'stiefelrechts'),
       aktenkundig: discoveredCount(run, false) >= 8,
+      halb: discoveredCount(run, false) >= 25,
       gross: run.boss.ready,
       wels: run.boss.done,
       nochein: run.completed && run.postCatches > 0,
@@ -553,13 +584,12 @@ const FPModel = (() => {
     const b = run.beats;
     if (run.boss.ready && !run.boss.announced && !run.boss.done) return 'bossAnnounce';
     if (run.completed) {
-      if (!b.registerComplete && REGULAR.every(e => seen(run, e.id))) return 'registerComplete';
+      if (!b.registerFull && REGULAR.every(e => seen(run, e.id))) return 'registerFull';
       return null;
     }
     if (run.catches >= 1 && !b.afterFirst) return 'afterFirst';
     if (run.milestones.includes(4) && !b.bonus4) return 'bonus4';
     if (run.milestones.includes(8) && !b.bonus8) return 'bonus8';
-    if (run.milestones.includes(12) && !b.bonus12) return 'bonus12';
     if (run.catches >= 6 && !b.pausenordnung) return 'pausenordnung';
     if (run.points >= 7000 && !b.shadow) return 'shadow';
     return null;
@@ -568,7 +598,7 @@ const FPModel = (() => {
   return {
     TARGET, MILESTONES, ZONE_IDS, BY_ID, REGULAR, SPECIAL, BOSS_ID, TUTORIAL_ID, TUNE, MIN_POINTS,
     makeRng, weightedPick, pointsFor, maxCatchesToTarget, newRun, seen, hasCat, specialCount,
-    discoveredCount, unseenInZone, selectCatch, rollSize, applyCatch, assistLevel,
+    discoveredCount, eligible, unseenInZone, selectCatch, rollSize, applyCatch, assistLevel,
     Fishing, achievementChecks, unlockAchievements, nextBeat,
   };
 })();

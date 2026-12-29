@@ -10,6 +10,10 @@
  *   ambient   a remark while fishing. It cannot be pressed, it never
  *             blocks anything, and it leaves by itself after enough
  *             time to read it. A hint can be held until replaced.
+ *             A remark has a kind: 'chatter' (small talk, which a bite
+ *             stops and which may ask the bite to wait a moment, see
+ *             remaining()), or 'event' (a reaction to what just
+ *             happened).
  *
  * Text types in, driven by the game loop (so pausing pauses it too);
  * WEITER first completes the line, then advances. With reduced motion
@@ -34,6 +38,8 @@ const FPDialogue = (() => {
   let mode = null;           // 'scene' | 'ambient' | null
   let lines = [], idx = 0;
   let shown = 0, full = '', hold = 0, sticky = false;
+  let amb = null;            // kind of the current remark
+  let sinceTyped = 0;        // how long the current line has been fully visible
   let onDone = null;
   let reduced = false;
   let live = null;
@@ -73,12 +79,23 @@ const FPDialogue = (() => {
     shown = reduced ? full.length : 0;
     el.text.textContent = full.slice(0, shown);
     el.sub.textContent = line.sub ? line.sub : '';
-    hold = Math.min(7, 1.8 + (line.t.length + (line.sub ? line.sub.length * 0.5 : 0)) * 0.045);
+    // the last line of a remark stays long enough for anyone; the lines
+    // before it make room for the answer once they have been read
+    const last = idx >= lines.length - 1;
+    hold = (mode === 'ambient' && !last) ? between(line) : Math.min(7, 1.8 + chars(line) * 0.045);
+    sinceTyped = 0;
     el.skip.hidden = mode !== 'scene';
     if (live) live.textContent = line.s + ': ' + line.t + (line.sub ? ' — Untertitel: ' + line.sub : '');
     document.body.classList.add('dlg-up');
     measure();
   }
+
+  /* Reading time, by length (a subtitle counts half: it is read
+     instead of the line above it, not in addition). */
+  function chars(line) { return line.t.length + (line.sub ? line.sub.length * 0.5 : 0); }
+  function between(line) { return Math.max(1.4, Math.min(4.5, 0.7 + chars(line) * 0.03)); }
+  function readMin(line) { return Math.max(1.0, Math.min(3.5, 0.5 + chars(line) * 0.028)); }
+  function typeTime(line) { return reduced ? 0 : quote(line).length / CPS; }
 
   function measure() {
     const h = el.root.hidden ? 0 : el.root.offsetHeight;
@@ -93,12 +110,10 @@ const FPDialogue = (() => {
 
   /* A scene: the game waits for onDone. */
   function scene(list, done) {
-    const prev = onDone;
     mode = 'scene';
     lines = (list || []).slice();
-    idx = 0; sticky = false;
+    idx = 0; sticky = false; amb = null;
     onDone = done || null;
-    if (prev && prev !== done) { /* a scene replaced another: nothing else waits */ }
     if (!lines.length) return finish();
     show(lines[0]);
   }
@@ -110,6 +125,7 @@ const FPDialogue = (() => {
     mode = 'ambient';
     lines = (list || []).slice();
     idx = 0; sticky = !!opts.hold;
+    amb = opts.kind || 'event';
     onDone = null;
     if (!lines.length) { clearAmbient(); return false; }
     show(lines[0]);
@@ -118,9 +134,23 @@ const FPDialogue = (() => {
 
   function clearAmbient() {
     if (mode !== 'ambient') return;
-    mode = null; lines = []; sticky = false;
+    mode = null; lines = []; sticky = false; amb = null;
     hide();
   }
+
+  /* Seconds until the remark on screen has been read to its end: what
+     is still to be typed, the pauses between its lines, and a minimum
+     reading time for the last one. 0 for hints and for scenes. */
+  function remaining() {
+    if (mode !== 'ambient' || sticky || !lines[idx]) return 0;
+    let t = typing() ? (full.length - shown) / CPS : 0;
+    const lastIdx = lines.length - 1;
+    if (idx >= lastIdx) return t + Math.max(0, readMin(lines[idx]) - sinceTyped);
+    t += Math.max(0, between(lines[idx]) - sinceTyped);
+    for (let i = idx + 1; i < lastIdx; i++) t += typeTime(lines[i]) + between(lines[i]);
+    return t + typeTime(lines[lastIdx]) + readMin(lines[lastIdx]);
+  }
+  function kind() { return mode === 'ambient' ? amb : null; }
 
   function typing() { return shown < full.length; }
 
@@ -143,13 +173,13 @@ const FPDialogue = (() => {
   /* Leave without running onDone (main menu mid-scene): the scene
      simply plays again next time. */
   function abort() {
-    mode = null; lines = []; onDone = null; sticky = false;
+    mode = null; lines = []; onDone = null; sticky = false; amb = null;
     hide();
   }
 
   function finish() {
     const cb = onDone;
-    mode = null; lines = []; onDone = null; sticky = false;
+    mode = null; lines = []; onDone = null; sticky = false; amb = null;
     hide();
     if (cb) cb();
   }
@@ -161,6 +191,7 @@ const FPDialogue = (() => {
       el.text.textContent = full.slice(0, Math.floor(shown));
       if (!typing()) el.text.textContent = full;
     } else if (mode === 'ambient' && !(sticky && idx === lines.length - 1)) {
+      sinceTyped += dt;
       hold -= dt;
       if (hold <= 0) {
         idx += 1;
@@ -173,7 +204,7 @@ const FPDialogue = (() => {
   function active() { return mode; }
   function speaker() { return mode && lines[idx] ? lines[idx].s : null; }
 
-  return { init, setReduced, scene, ambient, clearAmbient, next, skip, abort, tick, active, speaker, measure };
+  return { init, setReduced, scene, ambient, clearAmbient, next, skip, abort, tick, active, speaker, measure, remaining, kind };
 })();
 
 if (typeof window !== 'undefined') window.FPDialogue = FPDialogue;

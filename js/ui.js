@@ -164,7 +164,7 @@ const FPUI = (() => {
       if (shownPoints >= 0 && p > shownPoints) { el.hud.classList.add('bump'); setTimeout(() => el.hud.classList.remove('bump'), 900); }
       shownPoints = p;
     }
-    el.hudCatches.textContent = String(run.catches);
+    el.hudCatches.textContent = String(run.catches + (run.boss.done ? 1 : 0));
   }
   function goal(text) { if (el.hudGoal.textContent !== text) el.hudGoal.textContent = text; }
   function showChrome(hudOn, controlsOn) {
@@ -334,11 +334,17 @@ const FPUI = (() => {
   function hideTitle() { $('title').hidden = true; }
   function renderMenu(items) { renderButtons(el.menuList, items); }
 
-  /* ═══ FANGREGISTER ════════════════════════════════════════════ */
+  /* ═══ FANGREGISTER ════════════════════════════════════════════
+     Fifty regular entries, in a fixed order, so that a silhouette
+     keeps its place from the first look to the last catch. Three
+     kinds of entry keep their picture to themselves until it is their
+     turn: the Anomalie, and the two that cannot bite yet (see
+     FPModel.eligible). Optional Sonderfunde appear only once found:
+     no empty slots to chase. */
   const TABS = [
-    { id: 'alle', label: 'ALLE', test: () => true },
-    { id: 'fisch', label: 'FISCHE', test: e => e.cat === 'fisch' },
-    { id: 'fund', label: 'FUNDSTÜCKE', test: e => e.cat === 'fund' && !e.special },
+    { id: 'alle', label: 'ALLE', test: e => !e.special && e.cat !== 'anomalie', count: true },
+    { id: 'fisch', label: 'FISCHE', test: e => e.cat === 'fisch', count: true },
+    { id: 'fund', label: 'FUNDSTÜCKE', test: e => e.cat === 'fund' && !e.special, count: true },
     { id: 'anomalie', label: 'ANOMALIE', test: e => e.cat === 'anomalie' },
     { id: 'sonder', label: 'SONDERFUNDE', test: e => !!e.special, only: run => M.specialCount(run) > 0 },
   ];
@@ -347,6 +353,14 @@ const FPUI = (() => {
     const best = Object.entries(e.zones).filter(([, w]) => w > 0).sort((a, b) => b[1] - a[1]);
     return best.map(([z]) => C.ZONES.find(x => x.id === z).name).slice(0, 2).join(', ');
   }
+  /* What an unknown entry may say about itself. */
+  function whereHint(run, e) {
+    if (e.cat === 'anomalie') return run.boss.announced ? 'Wartet in der Beckenmitte' : 'Ungeklärt';
+    if (e.postOnly && !run.completed) return 'Erst nach dem Abschluss';
+    if (!M.eligible(run, e)) return 'Zeigt sich erst später';
+    return 'Meist: ' + zoneHint(e);
+  }
+  function secret(run, e) { return e.cat === 'anomalie' || !M.eligible(run, e); }
   function markNew(id) { unviewed.add(id); }
 
   function renderRegister(save) {
@@ -364,28 +378,34 @@ const FPUI = (() => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'tab'; b.setAttribute('role', 'tab');
       b.setAttribute('aria-selected', t.id === regFilter ? 'true' : 'false');
-      b.textContent = t.label;
+      let label = t.label;
+      if (t.count) {
+        const list = M.REGULAR.filter(t.test);
+        const have = list.filter(e => M.seen(run, e.id)).length;
+        label += ' ' + have + '/' + list.length;
+        b.setAttribute('aria-label', t.label + ': ' + have + ' von ' + list.length + ' registriert');
+      }
+      b.textContent = label;
       b.addEventListener('click', () => { regFilter = t.id; regSel = null; renderRegister(save); el.registerTabs.querySelector('[aria-selected="true"]').focus(); });
       el.registerTabs.appendChild(b);
     });
     const filt = tabs.find(t => t.id === regFilter).test;
     el.registerGrid.innerHTML = '';
     el.registerGrid.setAttribute('role', 'list');
-    // optional Sonderfunde appear only once found: no empty slots to chase
     C.ENTRIES.filter(filt).filter(e => !e.special || M.seen(run, e.id)).forEach(e => {
       const r = run.register[e.id];
       const known = !!(r && r.count > 0);
+      const hide = !known && secret(run, e);
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'reg-card' + (known ? '' : ' unknown');
+      b.type = 'button'; b.className = 'reg-card' + (known ? '' : ' unknown') + (hide ? ' secret' : '');
       b.setAttribute('role', 'listitem');
       b.dataset.id = e.id;
       const name = known ? e.name : '???';
-      const meta = known ? (r.count + '× · ' + (e.cat === 'fund' ? 'geborgen' : 'bis ' + cm(r.best)))
-                         : 'Meist: ' + zoneHint(e);
+      const meta = known ? (r.count + '× · ' + (e.cat === 'fund' ? 'geborgen' : 'bis ' + cm(r.best))) : whereHint(run, e);
       b.setAttribute('aria-label', (known ? e.name + ', ' + C.CATS[e.cat].label + ', ' + r.count + ' mal registriert'
-                                          : 'Unbekannter Eintrag, ' + C.CATS[e.cat].label + ', meist zu finden: ' + zoneHint(e)) +
+                                          : 'Unbekannter Eintrag, ' + C.CATS[e.cat].label + '. ' + whereHint(run, e)) +
                                    (unviewed.has(e.id) ? ', neu' : ''));
-      b.innerHTML = '<span class="reg-art" aria-hidden="true">' + FPArt.svg(e.id) + '</span>' +
+      b.innerHTML = '<span class="reg-art" aria-hidden="true">' + FPArt.svg(hide ? 'unbekannt' : e.id) + '</span>' +
         '<span class="reg-name">' + esc(name) + '</span><span class="reg-meta">' + esc(meta) + '</span>' +
         (unviewed.has(e.id) ? '<span class="reg-new" aria-hidden="true">NEU</span>' : '');
       b.addEventListener('click', () => { regSel = e.id; renderDetail(save); });
@@ -394,23 +414,37 @@ const FPUI = (() => {
     renderDetail(save);
   }
 
+  /* The conversation of the first catch, to read again at leisure. */
+  function talkHtml(lines) {
+    if (!lines || !lines.length) return '';
+    const q = { 'R-3MI': ['„', '“'], 'V-TGM': ['“', '”'], 'SYSTEM': ['', ''] };
+    return '<div class="rd-talk"><h4>BEIM ERSTEN FANG</h4>' + lines.map(l => {
+      const m = q[l.s] || q.SYSTEM;
+      return '<p class="rd-line" data-speaker="' + esc(l.s) + '"><b>' + esc(l.s) + '</b> <span' + (l.s === 'V-TGM' ? ' lang="en"' : '') + '>' +
+        esc(m[0] + l.t + m[1]) + '</span>' + (l.sub ? ' <i>' + esc(l.sub) + '</i>' : '') + '</p>';
+    }).join('') + '</div>';
+  }
+
   function renderDetail(save) {
     const d = el.registerDetail;
     if (!regSel) { d.hidden = true; d.innerHTML = ''; return; }
-    const e = M.BY_ID[regSel], r = save.run.register[regSel];
+    const run = save.run;
+    const e = M.BY_ID[regSel], r = run.register[regSel];
     const known = !!(r && r.count > 0);
     d.hidden = false;
     d.setAttribute('aria-live', 'polite');
     if (!known) {
-      d.innerHTML = '<div class="rd-art" aria-hidden="true" style="filter:brightness(0) opacity(.55)">' + FPArt.svg(e.id) + '</div>' +
+      const hide = secret(run, e);
+      d.innerHTML = '<div class="rd-art' + (hide ? '' : ' rd-shadow') + '" aria-hidden="true">' + FPArt.svg(hide ? 'unbekannt' : e.id) + '</div>' +
         '<div><h3>Noch nicht registriert</h3><p class="rd-sys">' + esc(C.CATS[e.cat].label) + ' · ' + esc(C.RARITY[e.rarity].icon + ' ' + C.RARITY[e.rarity].label) + '</p>' +
-        '<p class="rd-desc">Meist zu finden: ' + esc(zoneHint(e)) + '.</p></div>';
+        '<p class="rd-desc">' + esc(whereHint(run, e)) + '.</p></div>';
     } else {
       d.innerHTML = '<div class="rd-art" aria-hidden="true">' + FPArt.svg(e.id) + '</div>' +
         '<div><h3>' + esc(e.name) + '</h3><p class="rd-latin">' + esc(e.latin) + '</p>' +
         '<p class="rd-sys">' + esc(e.system) + '</p><p class="rd-desc">' + esc(e.desc) + '</p>' +
         '<p class="rd-stats">' + esc(C.CATS[e.cat].label) + ' · ' + esc(C.RARITY[e.rarity].icon + ' ' + C.RARITY[e.rarity].label) +
-        ' · ' + r.count + '× registriert' + (e.cat !== 'fund' && r.best ? ' · Bestmaß ' + cm(r.best) : '') + ' · Erstfang Nr. ' + r.first + '</p></div>';
+        ' · ' + r.count + '× registriert' + (e.cat !== 'fund' && r.best ? ' · Bestmaß ' + cm(r.best) : '') + ' · Erstfang Nr. ' + r.first + '</p>' +
+        talkHtml(e.first) + '</div>';
     }
     if (d.scrollIntoView) d.scrollIntoView({ block: 'nearest' });
   }
@@ -446,7 +480,6 @@ const FPUI = (() => {
     SETTINGS.forEach(s => {
       const row = document.createElement('div');
       row.className = 'setting';
-      const cur = s.opts.findIndex(o => o[0] === save.settings[s.key]);
       const id = 'set-' + s.key;
       row.innerHTML = '<div><div class="setting-name" id="' + id + '-n">' + esc(s.name) + '</div><div class="setting-desc" id="' + id + '-d">' + esc(s.desc) + '</div></div>';
       const b = document.createElement('button');
@@ -466,7 +499,6 @@ const FPUI = (() => {
         label();
         onChange(s.key, nv);
       });
-      void cur;
       row.appendChild(b);
       el.settingsList.appendChild(row);
     });
@@ -515,7 +547,7 @@ const FPUI = (() => {
     el.revealArt.innerHTML = FPArt.svg(e.id);
     el.revealName.textContent = e.name;
     el.revealLatin.textContent = e.latin || '';
-    el.revealSize.textContent = e.cat === 'fund' ? cm(size) : cm(size);
+    el.revealSize.textContent = cm(size);
     el.revealPoints.textContent = '+' + fmt(res.gained);
     el.revealCount.textContent = res.count + '×';
     if (res.bonus) {
@@ -548,13 +580,17 @@ const FPUI = (() => {
       ['Fangpunkte', fmt(run.points)],
       ['Registrierte Fänge', String(run.catches + (run.boss.done ? 1 : 0))],
       ['Fangregister', M.discoveredCount(run, false) + ' / ' + M.REGULAR.length + (M.seen(run, M.BOSS_ID) ? ' + Anomalie' : '')],
+      ...(M.specialCount(run) ? [['Sonderfunde', String(M.specialCount(run))]] : []),
       ['Größter Fisch', run.largest ? M.BY_ID[run.largest.id].name + ', ' + cm(run.largest.size) : '—'],
       ['Riesenwels', run.register[M.BOSS_ID] ? cm(run.register[M.BOSS_ID].best) + ', freigelassen' : '—'],
       ['Erfolge', C.ACHIEVEMENTS.filter(a => save.perm.achievements[a.id]).length + ' / ' + C.ACHIEVEMENTS.length],
       ['Angelzeit', playTime(run.playMs)],
     ];
     el.resTable.innerHTML = rows.map(r => '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>').join('');
-    el.resNote.textContent = 'ANOMALIE: FISCH. SEHR GROSS. ZUFRIEDEN. WEITERE MASSNAHMEN: KEINE.';
+    // one closing remark, by how the protocol went (never a grade)
+    const B = C.BESCHEID, a = run.assist || {};
+    const remark = (!a.misses && !a.escapes) ? B.clean : a.escapes >= 2 ? B.escapes : a.misses >= 3 ? B.misses : B.normal;
+    el.resNote.textContent = B.base + ' ' + remark;
     const unlocked = !!save.perm.zieldaten;
     el.zieldatenBox.hidden = !unlocked;
     if (unlocked) {

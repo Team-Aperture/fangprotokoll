@@ -166,9 +166,26 @@ test('Jeder reguläre Eintrag ist an mindestens einer Stelle möglich und kommt 
     assert(M.ZONE_IDS.some(z => e.zones[z] > 0), e.id + ' has no zone');
     counts[e.id] = 0;
   });
-  for (let seed = 1; seed <= 3000; seed++) simulateRun(seed).picks.forEach(id => { if (id in counts) counts[id]++; });
+  for (let seed = 1; seed <= 6000; seed++) simulateRun(seed).picks.forEach(id => { if (id in counts) counts[id]++; });
+  // what waits for the end of the protocol cannot bite before it
+  M.REGULAR.filter(e => e.postOnly).forEach(e => { eq(counts[e.id], 0, e.id + ' before completion'); delete counts[e.id]; });
   Object.keys(counts).forEach(id => assert(counts[id] > 0, id + ' never selected'));
   assert(!M.BY_ID.riesenwels.zones.schilf && !M.BY_ID.riesenwels.zones.wasser && !M.BY_ID.riesenwels.zones.rohr, 'boss in zones');
+});
+test('Wartende Einträge: rechter Stiefel erst nach dem linken, Jungwels erst nach dem Abschluss', () => {
+  for (let seed = 1; seed <= 3000; seed++) {
+    const { picks } = simulateRun(seed);
+    const r = picks.indexOf('stiefelrechts');
+    if (r >= 0) assert(picks.indexOf('stiefel') >= 0 && picks.indexOf('stiefel') < r, 'right boot before the left, seed ' + seed);
+    assert(!picks.includes('jungwels'), 'Jungwels in the first run, seed ' + seed);
+  }
+  const save = S.create(2);
+  assert(!M.eligible(save.run, M.BY_ID.stiefelrechts) && !M.eligible(save.run, M.BY_ID.jungwels), 'eligible too early');
+  assert(!M.unseenInZone(save.run, 'wasser').some(e => e.id === 'stiefelrechts' || e.id === 'jungwels'), 'counted as missing while it cannot bite');
+  M.applyCatch(save, 'stiefel', 28, 1, 'schilf');
+  assert(M.eligible(save.run, M.BY_ID.stiefelrechts), 'right boot after the left');
+  save.run.completed = true;
+  assert(M.eligible(save.run, M.BY_ID.jungwels), 'Jungwels after completion');
 });
 test('Jede Stelle hat Fische und Fundstücke', () => {
   M.ZONE_IDS.forEach(z => {
@@ -177,7 +194,7 @@ test('Jede Stelle hat Fische und Fundstücke', () => {
   });
 });
 test('Nach dem Abschluss: ganzes Register in begrenzter Zahl Fänge erreichbar (Stellenhinweis befolgt)', () => {
-  let worst = 0;
+  let worst = 0, total = 0;
   for (let seed = 1; seed <= 500; seed++) {
     const save = S.create(seed);
     const rng = M.makeRng(seed);
@@ -189,18 +206,27 @@ test('Nach dem Abschluss: ganzes Register in begrenzter Zahl Fänge erreichbar (
     M.applyCatch(save, 'riesenwels', 247, save.run.seq + 1, 'wasser');
     save.run.completed = true;
     let n = 0;
-    while (!M.REGULAR.every(e => M.seen(save.run, e.id)) && n < 200) {
+    const missing = M.REGULAR.filter(e => !M.seen(save.run, e.id)).length;
+    let repeatsInRow = 0, lastNew = true;
+    while (!M.REGULAR.every(e => M.seen(save.run, e.id)) && n < 300) {
       // Follow the register's hint: a spot that still has unseen entries.
       const zone = M.ZONE_IDS.find(z => M.unseenInZone(save.run, z).length) || 'schilf';
       const id = M.selectCatch(save.run, zone, rng);
-      M.applyCatch(save, id, 10, save.run.seq + 1, zone);
+      const res = M.applyCatch(save, id, 10, save.run.seq + 1, zone);
+      // never two repeats in a row while the spot still hides something
+      // (an optional Sonderfund is a new find too, though not a regular one)
+      const fresh = res.isNew;
+      repeatsInRow = fresh ? 0 : repeatsInRow + 1;
+      assert(repeatsInRow <= 1 || lastNew, 'two repeats in a row, seed ' + seed);
+      lastNew = fresh;
       n++;
     }
-    assert(M.REGULAR.every(e => M.seen(save.run, e.id)), 'register incomplete after 200, seed ' + seed);
-    worst = Math.max(worst, n);
+    assert(M.REGULAR.every(e => M.seen(save.run, e.id)), 'register incomplete after 300, seed ' + seed);
+    assert(n <= missing * 2 + 2, 'more than two catches per missing entry, seed ' + seed + ': ' + n + ' for ' + missing);
+    worst = Math.max(worst, n); total += n;
   }
-  assert(worst <= 45, 'post-game completion too slow: ' + worst);
-  notes.push(`Restliches Register nach Abschluss (Hinweis befolgt): höchstens ${worst} weitere Fänge (500 Läufe).`);
+  assert(worst <= 70, 'post-game completion too slow: ' + worst);
+  notes.push(`Restliches Register nach Abschluss (Hinweis befolgt): im Mittel ${(total / 500).toFixed(1)}, höchstens ${worst} weitere Fänge (500 Läufe).`);
 });
 
 /* ═══ 3. Genau einmal ════════════════════════════════════════ */
@@ -467,7 +493,7 @@ test('Weiterangeln widerruft nichts; Boss wird nicht erneut ausgelöst', () => {
   assert(save.run.completed && save.perm.zieldaten && save.run.boss.done, 'revoked');
   eq(M.nextBeat(save.run) === 'bossAnnounce', false);
 });
-test('Alle 12 Erfolge in einem Lauf (inkl. Nachspiel) erreichbar, ohne Neustart', () => {
+test('Alle 15 Erfolge in einem Lauf (inkl. Nachspiel) erreichbar, ohne Neustart', () => {
   const save = S.create(33);
   const rng = M.makeRng(33);
   let i = 0;
@@ -558,7 +584,47 @@ test('Jeder Eintrag hat Bild, Name, Einordnung, Beschreibung, Seltenheit', () =>
     assert(C.BEHAVIORS[e.behavior] || e.behavior === 'boss', e.id + ' behavior');
     if (e.cat !== 'anomalie') assert(e.first.length && e.repeat.length, e.id + ' reactions');
   });
-  eq(M.REGULAR.length, 16); eq(M.REGULAR.filter(e => e.cat === 'fisch').length, 8);
+  eq(M.REGULAR.length, 50); eq(M.REGULAR.filter(e => e.cat === 'fisch').length, 25); eq(M.REGULAR.filter(e => e.cat === 'fund').length, 25);
+  eq(Art.svg('unbekannt').includes('<svg'), true, 'placeholder picture');
+});
+test('Kein Witz bleibt hängen: Erstfang als Szene, Bemerkungen beginnen mit einem vollständigen Satz', () => {
+  const words = l => (l.t.match(/[A-Za-zÄÖÜäöüß0-9’'»«]+/g) || []).length;
+  // every regular entry reacts with at least two lines the first time, and has three different remarks afterwards
+  M.REGULAR.forEach(e => {
+    assert(e.first.length >= 3, e.id + ': first reaction has ' + e.first.length + ' lines');
+    assert(e.repeat.length >= 3, e.id + ': only ' + e.repeat.length + ' repeat remarks');
+    eq(new Set(e.repeat.map(g => g[0].s)).size >= 2, true, e.id + ': repeat remarks all from one speaker');
+  });
+  // a remark can be cut by a bite, so its first line must stand alone: no orphaned two-word lines
+  const groups = [];
+  M.REGULAR.forEach(e => e.repeat.forEach(g => groups.push([e.id + '.repeat', g])));
+  Object.keys(C.LINES).forEach(k => { const v = C.LINES[k]; (Array.isArray(v[0]) ? v : [v]).forEach(g => groups.push(['LINES.' + k, g])); });
+  C.BANTER.forEach((g, i) => groups.push(['BANTER.' + i, g]));
+  C.IDLE.forEach((g, i) => groups.push(['IDLE.' + i, g]));
+  const bad = groups.filter(([, g]) => words(g[0]) < (g.length === 1 ? 5 : 3)).map(([w, g]) => w + ': ' + g[0].t);
+  eq(bad.join(' | '), '', 'remarks that open with a fragment');
+  // exchanges for the splash must exist in a two-line form (the wait can only stretch to its cap)
+  assert(C.BANTER.filter(g => g.length <= 2).length >= 3, 'too few two-line exchanges');
+});
+test('Bemerkungen dürfen den Biss kurz aufhalten, aber nie über die Höchstwartezeit hinaus', () => {
+  for (let seed = 1; seed <= 300; seed++) {
+    const f = new M.Fishing({ entryId: 'karpfen', zone: 'wasser', catchId: 1, rng: M.makeRng(seed) });
+    const planned = f.waitDur;
+    while (f.state === 'casting') f.step(0.05);
+    assert(!f.extendWait(0) || f.waitDur >= planned, 'never shorter');
+    f.extendWait(60);                                   // a very long remark
+    assert(f.waitDur <= M.TUNE.waitCap + 1e-9, 'wait beyond the cap: ' + f.waitDur);
+    assert(f.waitDur >= planned, 'wait shortened');
+    let t = 0; while (f.state === 'waiting' && t < 20) { f.extendWait(60); f.step(0.05); t += 0.05; }
+    eq(f.state, 'bite', 'the bite came');
+    assert(t <= M.TUNE.waitCap + 0.11, 'bite later than the cap: ' + t);
+  }
+  const tut = new M.Fishing({ entryId: 'rotauge', zone: 'schilf', tutorial: true, catchId: 1, rng: M.makeRng(1) });
+  while (tut.state === 'casting') tut.step(0.05);
+  eq(tut.extendWait(5), false, 'the tutorial wait is fixed');
+  const boss = new M.Fishing({ entryId: 'riesenwels', boss: true, catchId: 1, rng: M.makeRng(1) });
+  while (boss.state === 'casting') boss.step(0.05);
+  eq(boss.extendWait(5), false, 'the Wels does not wait for small talk');
 });
 test('Bild-IDs eindeutig (mehrere Bilder in einem Dokument)', () => {
   const ids = [];
@@ -600,8 +666,8 @@ test('Keine Dateien aus anderen Protokollen kopiert (byteweiser Vergleich, sofer
 
 /* ═══ 8. Feinschliff nach dem Betatest ═══════════════════════ */
 console.log('\nFeinschliff nach dem Betatest');
-test('Sonderfunde liegen außerhalb der 16 regulären Einträge und aller Zählungen', () => {
-  eq(M.REGULAR.length, 16);
+test('Sonderfunde liegen außerhalb der 50 regulären Einträge und aller Zählungen', () => {
+  eq(M.REGULAR.length, 50);
   eq(M.SPECIAL.map(e => e.id).sort().join(','), 'teepaeckchen,wartungsblatt');
   M.SPECIAL.forEach(e => { assert(!M.REGULAR.includes(e), e.id + ' regular'); assert(C.RARITY[e.rarity].points >= M.MIN_POINTS, e.id + ' points'); });
   eq(M.maxCatchesToTarget(), 12);
@@ -650,13 +716,39 @@ test('Persönlicher Rekord nur, wenn eine Wiederholung das bisherige Bestmaß ü
   r = c('stiefel', 30); r = c('stiefel', 35); assert(!r.record, 'Fundstücke have no records');
 });
 test('Gesperrte Überraschungserfolge verraten das Objekt nicht', () => {
-  const words = /boje|schraube|wichtig|kaffee|tasse|riesenwels|wels/i;
-  ['runde', 'wichtig', 'kaffee', 'wels'].forEach(id => {
+  const words = /boje|schraube|wichtig|kaffee|tasse|riesenwels|wels|puzzle|stiefel/i;
+  ['runde', 'wichtig', 'kaffee', 'wels', 'nein', 'paar'].forEach(id => {
     const a = C.ACHIEVEMENTS.find(x => x.id === id);
     assert(a.hint && !words.test(a.hint), id + ': ' + a.hint);
   });
-  eq(C.ACHIEVEMENTS.length, 12);
-  eq(C.ACHIEVEMENTS.map(a => a.id).join(','), 'petri,mischprobe,ortskundig,ruhig,runde,wichtig,kaffee,aktenkundig,gross,wels,nochein,register');
+  eq(C.ACHIEVEMENTS.length, 15);
+  // the twelve of the first release keep their ids (earned ones stay earned); three came with the larger register
+  eq(C.ACHIEVEMENTS.map(a => a.id).join(','), 'petri,mischprobe,ortskundig,ruhig,runde,wichtig,kaffee,nein,paar,aktenkundig,halb,gross,wels,nochein,register');
+});
+test('Stände aus der Zeit mit 16 Einträgen: nichts geht verloren, die neuen Plätze sind offen', () => {
+  // a save as the first release wrote it: 16 regular entries complete, the old completion beat seen, the achievement earned
+  const OLD16 = ['rotauge', 'flussbarsch', 'karpfen', 'schleie', 'stichling', 'hecht', 'aal', 'goldfisch',
+                 'schraube', 'boje', 'gummiente', 'stiefel', 'kaffeetasse', 'formular', 'spiegelmodul', 'schild'];
+  const old = S.create(8);
+  OLD16.forEach((id, i) => M.applyCatch(old, id, 20, old.run.seq + 1, M.ZONE_IDS[i % 3]));
+  old.run.boss.announced = true;
+  M.applyCatch(old, 'riesenwels', 247, old.run.seq + 1, 'wasser');
+  old.run.completed = true; old.perm.zieldaten = true;
+  old.run.beats.registerComplete = true; old.run.beats.bonus12 = true; old.run.beats.endingSeen = true;
+  old.perm.achievements.register = 5; old.perm.achievements.wels = 5;
+  const st = fakeStore(); st.setItem(S.KEY, JSON.stringify(old));
+  const r = S.load(st);
+  eq(r.status, 'loaded');
+  const run = r.save.run;
+  eq(M.discoveredCount(run, false), 16); eq(run.points, old.run.points); eq(run.catches, old.run.catches);
+  assert(run.completed && r.save.perm.zieldaten, 'completion and Zieldaten kept');
+  assert(r.save.perm.achievements.register && r.save.perm.achievements.wels, 'earned achievements kept');
+  assert(!run.beats.registerComplete && !run.beats.bonus12, 'beats of removed scenes are dropped, not carried as junk');
+  assert(run.beats.endingSeen, 'known beats kept');
+  eq(M.nextBeat(run), null, 'no scene is due for 16 of 50');
+  // the remaining 34 can be found, and the new closing scene plays once the register is really full
+  M.REGULAR.filter(e => !M.seen(run, e.id)).forEach(e => M.applyCatch(r.save, e.id, 9, run.seq + 1, 'wasser'));
+  eq(M.nextBeat(run), 'registerFull');
 });
 test('Lernziele folgen dem Ablauf des ersten Fangs', () => {
   const O = C.OBJECTIVES.tutorial;
